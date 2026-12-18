@@ -1,0 +1,1609 @@
+{
+  "v": 2,
+  "mode": "demo",
+  "group": {
+    "name": "Meridian Technology Group",
+    "rev": 50,
+    "ebitda": 10,
+    "rec": 60,
+    "budget": 50,
+    "home": "uk"
+  },
+  "caps": [
+    {
+      "id": "msp",
+      "name": "Managed IT services",
+      "cur": 4.5,
+      "des": 4.5,
+      "imp": 1,
+      "impAuto": true,
+      "basis": "evidence",
+      "segs": [
+        "msp"
+      ],
+      "geos": [],
+      "gm": 28,
+      "bench": 30,
+      "overlay": 0,
+      "why": "Scale operator with mature NOC and service desk"
+    },
+    {
+      "id": "cloud",
+      "name": "Cloud infrastructure",
+      "cur": 4,
+      "des": 4,
+      "imp": 1,
+      "impAuto": true,
+      "basis": "evidence",
+      "segs": [
+        "cloud"
+      ],
+      "geos": [],
+      "gm": 34,
+      "bench": 35,
+      "overlay": 0.5,
+      "why": "Premier hyperscaler partner status and in-house platform engineering not reflected in revenue alone"
+    },
+    {
+      "id": "cyber",
+      "name": "Cybersecurity",
+      "cur": 1.5,
+      "des": 4,
+      "imp": 5,
+      "impAuto": true,
+      "basis": "evidence",
+      "segs": [
+        "security"
+      ],
+      "geos": [],
+      "gm": 18,
+      "bench": 35,
+      "overlay": 0,
+      "why": "Mostly resold licences; no in-house SOC"
+    },
+    {
+      "id": "software",
+      "name": "Proprietary software",
+      "cur": 1,
+      "des": 3.5,
+      "imp": 5,
+      "impAuto": true,
+      "basis": "evidence",
+      "segs": [
+        "software"
+      ],
+      "geos": [],
+      "gm": null,
+      "bench": 75,
+      "overlay": 1,
+      "why": "Internal automation tooling exists but is not yet productised or sold"
+    },
+    {
+      "id": "data",
+      "name": "Data & analytics",
+      "cur": 1.5,
+      "des": 3,
+      "imp": 3,
+      "impAuto": true,
+      "basis": "judgement",
+      "why": "Small BI team inside professional services; no separate revenue line"
+    },
+    {
+      "id": "ai",
+      "name": "AI & automation",
+      "cur": 1,
+      "des": 2.5,
+      "imp": 3,
+      "impAuto": true,
+      "basis": "judgement",
+      "why": "Pilot automation projects only; no dedicated team"
+    },
+    {
+      "id": "europe",
+      "name": "European presence",
+      "cur": 0.5,
+      "des": 3,
+      "imp": 5,
+      "impAuto": true,
+      "basis": "evidence",
+      "segs": [],
+      "geos": [
+        "benelux",
+        "dach",
+        "nordics",
+        "iberia"
+      ],
+      "gm": null,
+      "bench": 30,
+      "overlay": -0.5,
+      "why": "Revenue comes from a single Dutch client served from the UK; no local team"
+    }
+  ],
+  "segs": [
+    {
+      "id": "msp",
+      "name": "Managed IT services",
+      "v": 30
+    },
+    {
+      "id": "cloud",
+      "name": "Cloud infrastructure",
+      "v": 14
+    },
+    {
+      "id": "prof",
+      "name": "Professional services",
+      "v": 4
+    },
+    {
+      "id": "security",
+      "name": "Security services",
+      "v": 2
+    },
+    {
+      "id": "software",
+      "name": "Proprietary software",
+      "v": 0
+    },
+    {
+      "id": "data",
+      "name": "Data & analytics",
+      "v": 0
+    }
+  ],
+  "geos": [
+    {
+      "id": "uk",
+      "name": "United Kingdom",
+      "v": 46
+    },
+    {
+      "id": "ie",
+      "name": "Ireland",
+      "v": 3
+    },
+    {
+      "id": "benelux",
+      "name": "Benelux",
+      "v": 1
+    },
+    {
+      "id": "dach",
+      "name": "DACH",
+      "v": 0
+    },
+    {
+      "id": "nordics",
+      "name": "Nordics",
+      "v": 0
+    },
+    {
+      "id": "iberia",
+      "name": "Iberia",
+      "v": 0
+    }
+  ],
+  "secs": [
+    {
+      "id": "pub",
+      "name": "Public sector",
+      "v": 14
+    },
+    {
+      "id": "fin",
+      "name": "Financial services",
+      "v": 11
+    },
+    {
+      "id": "hlth",
+      "name": "Healthcare",
+      "v": 8
+    },
+    {
+      "id": "prof",
+      "name": "Professional services",
+      "v": 9
+    },
+    {
+      "id": "retail",
+      "name": "Retail & logistics",
+      "v": 5
+    },
+    {
+      "id": "mfg",
+      "name": "Manufacturing",
+      "v": 3
+    },
+    {
+      "id": "house",
+      "name": "Housing & property",
+      "v": 0
+    }
+  ],
+  "objs": [
+    {
+      "id": "o1",
+      "text": "Expand cybersecurity capabilities",
+      "pr": "High",
+      "kind": "caps",
+      "caps": [
+        "cyber"
+      ]
+    },
+    {
+      "id": "o2",
+      "text": "Increase proprietary software revenue",
+      "pr": "High",
+      "kind": "caps",
+      "caps": [
+        "software"
+      ]
+    },
+    {
+      "id": "o3",
+      "text": "Increase recurring revenue to 75%",
+      "pr": "High",
+      "kind": "rec",
+      "target": 75
+    },
+    {
+      "id": "o4",
+      "text": "Establish a stronger European presence",
+      "pr": "High",
+      "kind": "caps",
+      "caps": [
+        "europe"
+      ]
+    },
+    {
+      "id": "o5",
+      "text": "Improve group profitability",
+      "pr": "Medium",
+      "kind": "margin",
+      "target": 22
+    },
+    {
+      "id": "o6",
+      "text": "Reduce dependency on traditional IT services",
+      "pr": "Medium",
+      "kind": "segMax",
+      "seg": "msp",
+      "target": 50
+    },
+    {
+      "id": "o7",
+      "text": "Build data, analytics and AI differentiation",
+      "pr": "Medium",
+      "kind": "caps",
+      "caps": [
+        "data",
+        "ai"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "atlas",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Halden",
+      "name": "Halden Software BV",
+      "desc": "Cloud-native property and asset management software for social housing providers across the Netherlands, UK and Nordics.",
+      "sub": "Vertical SaaS",
+      "hq": "Utrecht, NL",
+      "presence": "Netherlands, UK, Nordics, Germany",
+      "ownership": "Founder-owned",
+      "model": "Recurring SaaS",
+      "status": "Under evaluation",
+      "fin": {
+        "rev": {
+          "v": 15,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 4.3,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 4,
+          "s": "c"
+        },
+        "rec": {
+          "v": 90,
+          "s": "c"
+        },
+        "growth": {
+          "v": 14,
+          "s": "c"
+        },
+        "ev": {
+          "v": 32,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": 2,
+          "s": "e"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "software": 15
+      },
+      "geos": {
+        "uk": 4,
+        "benelux": 8.5,
+        "nordics": 1.5,
+        "dach": 1
+      },
+      "secs": {
+        "house": 11,
+        "pub": 3,
+        "prof": 1
+      },
+      "caps": {
+        "software": 4.5,
+        "europe": 4,
+        "data": 2.5,
+        "ai": 1.5,
+        "cloud": 2,
+        "msp": 0.5,
+        "cyber": 0.5
+      },
+      "customers": "Social housing providers and housing associations",
+      "expansion": "Benelux and Nordic customer base; foothold for DACH",
+      "ip": "Proprietary property and asset management platform; owned codebase across three core modules",
+      "deal": {
+        "cs": {
+          "v": 0.8,
+          "s": "c"
+        },
+        "rs": {
+          "v": 1,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 1.5,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Medium–High",
+      "risks": [
+        "Customer concentration: the top 10 housing associations make up about 38% of ARR",
+        "Dutch public-procurement cycles may slow renewals and price increases",
+        "Founder-led product roadmap, so keeping the CTO and two lead architects is critical",
+        "Uses about 69% of the acquisition budget all-in, which limits further deals"
+      ],
+      "thesis": "Turns Meridian from a UK services business into a software-and-services group. Halden brings a mission-critical platform with 90% recurring revenue and an established Benelux and Nordic customer base, giving Meridian proprietary IP and a foothold in continental Europe in one transaction. It is the boldest of the three flagship options and uses most of the budget.",
+      "oneLine": "Becomes a software-led group with a real European business. Biggest step-change, biggest cheque.",
+      "synNote": "Cost: hosting migration and back-office consolidation (£0.8m). Revenue: managed hosting and security services sold to Halden customers.",
+      "integList": [
+        "Run Halden as a standalone software unit with its own product leadership",
+        "Move hosting onto Meridian cloud over 18–24 months (the main cost synergy)",
+        "Consolidate finance, HR and back-office systems; keep the Dutch entity for customer contracts",
+        "Build a UK go-to-market team for housing associations"
+      ],
+      "dd": [
+        "What share of ARR is on multi-year contracts, and what are renewal rates by cohort?",
+        "How much R&D is capitalised, and what is EBITDA once capitalised development is normalised?",
+        "Can Meridian's cloud platform replace Halden's hyperscaler hosting contract by year 2?",
+        "How realistic is cross-selling Halden into Meridian's UK public-sector base?",
+        "Do key customer contracts contain change-of-control clauses?"
+      ],
+      "notes": "Proceed subject to: (1) QoE confirming the treatment of capitalised R&D; (2) retention packages for the CTO and lead architects; (3) price no higher than the maximum acceptable EV under the downside case.",
+      "dir": "Platform pivot: software and Europe",
+      "created": 0
+    },
+    {
+      "id": "nova",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Nova",
+      "name": "Sentinel Cyber Ltd",
+      "desc": "Managed detection and response, penetration testing and compliance services for UK mid-market organisations, delivered from a 24/7 security operations centre.",
+      "sub": "Cybersecurity",
+      "hq": "Manchester, UK",
+      "presence": "UK, Ireland",
+      "ownership": "Founder-owned",
+      "model": "Managed services",
+      "status": "Approached",
+      "fin": {
+        "rev": {
+          "v": 8,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 2,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 2,
+          "s": "c"
+        },
+        "rec": {
+          "v": 80,
+          "s": "c"
+        },
+        "growth": {
+          "v": 22,
+          "s": "c"
+        },
+        "ev": {
+          "v": 18,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": -1,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "security": 8
+      },
+      "geos": {
+        "uk": 7,
+        "ie": 1
+      },
+      "secs": {
+        "fin": 3,
+        "pub": 2,
+        "hlth": 1.5,
+        "prof": 1.5
+      },
+      "caps": {
+        "cyber": 4.5,
+        "msp": 3,
+        "cloud": 2,
+        "ai": 1.5,
+        "data": 1
+      },
+      "customers": "UK mid-market financial services, public sector and healthcare",
+      "expansion": "Ireland",
+      "ip": "Proprietary SOC playbooks and detection content; tooling is mostly licensed",
+      "deal": {
+        "cs": {
+          "v": 0.5,
+          "s": "c"
+        },
+        "rs": {
+          "v": 2,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 0.8,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Low–Medium",
+      "risks": [
+        "The revenue synergy case depends on cross-selling into Meridian's base, and conversion is unproven",
+        "Tight UK cyber talent market: SOC analyst attrition is about 18%",
+        "Does little for the software, Europe or recurring revenue objectives",
+        "Two clients make up about 20% of revenue"
+      ],
+      "thesis": "Closes Meridian's most urgent capability gap. Nova's 24/7 SOC and MDR services can be cross-sold to Meridian's c.400 managed-services customers, turning security from a resale line into a high-margin recurring practice. Low integration risk and a modest price leave room in the budget for a second deal.",
+      "oneLine": "Stays a UK services group, but a much more defensible one. Lowest risk, and leaves budget for another deal.",
+      "synNote": "Cost: combined NOC/SOC operations and tooling (£0.5m). Revenue: MDR cross-sold to Meridian customers (£2.0m at the incremental margin).",
+      "integList": [
+        "Fold into Meridian as a Security Services division within 6 months",
+        "Combine SOC and NOC monitoring tools and shifts (the main cost synergy)",
+        "Train Meridian account managers to cross-sell MDR",
+        "Low systems complexity: both run similar PSA and ticketing platforms"
+      ],
+      "dd": [
+        "What is SOC analyst attrition, and how much of delivery depends on contractors?",
+        "How many Meridian customers already buy security from third parties?",
+        "Which tooling licences (SIEM, EDR) transfer, and at what cost?",
+        "What is the pipeline of compliance-driven work (NIS2, DORA, Cyber Essentials)?",
+        "Are there unresolved incident-response liabilities?"
+      ],
+      "notes": "Proceed subject to: (1) evidence of cross-sell demand from at least 20 named Meridian accounts; (2) retention for the SOC leadership team; (3) earn-out linked to synergy revenue.",
+      "dir": "Security-led services deepening",
+      "created": 1
+    },
+    {
+      "id": "orion",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Orion",
+      "name": "Lumen Analytics Ltd",
+      "desc": "Data platform engineering and proprietary predictive-analytics modules for healthcare and retail clients, with a growing applied-AI practice.",
+      "sub": "Data & analytics",
+      "hq": "Edinburgh, UK",
+      "presence": "UK, Ireland, Norway",
+      "ownership": "Venture-backed",
+      "model": "Hybrid",
+      "status": "Monitoring",
+      "fin": {
+        "rev": {
+          "v": 6,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 1.5,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 1.5,
+          "s": "c"
+        },
+        "rec": {
+          "v": 65,
+          "s": "e"
+        },
+        "growth": {
+          "v": 25,
+          "s": "c"
+        },
+        "ev": {
+          "v": 12,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "data": 6
+      },
+      "geos": {
+        "uk": 4.5,
+        "ie": 1,
+        "nordics": 0.5
+      },
+      "secs": {
+        "hlth": 2,
+        "retail": 2,
+        "fin": 1,
+        "mfg": 1
+      },
+      "caps": {
+        "data": 4.5,
+        "ai": 4,
+        "software": 3,
+        "cloud": 2.5
+      },
+      "customers": "Healthcare and retail data teams",
+      "expansion": "Limited: Ireland and one Nordic client",
+      "ip": "Four predictive-analytics modules; ownership of models trained on client data to be confirmed",
+      "deal": {
+        "cs": {
+          "v": 0.3,
+          "s": "c"
+        },
+        "rs": {
+          "v": 0.8,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 0.6,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Medium",
+      "risks": [
+        "Key-person risk: the founders lead most client relationships and the AI practice",
+        "Only about 65% recurring (estimate), so project revenue is lumpy",
+        "The AI market moves fast; proprietary modules may be overtaken by off-the-shelf tools",
+        "Smallest of the three: limited effect on the group's financial profile"
+      ],
+      "thesis": "Positions Meridian for the next wave of demand: data platforms and applied AI. Orion adds scarce data-engineering talent and proprietary analytics modules that set Meridian's cloud offering apart, at the lowest entry price of the three flagship options.",
+      "oneLine": "Becomes a more differentiated, more technical UK group. A cheap option on AI demand with modest financial impact.",
+      "synNote": "Cost: shared delivery and office consolidation (£0.3m). Revenue: analytics bundled into cloud migrations.",
+      "integList": [
+        "Run as a Data & AI centre of excellence attached to the cloud division",
+        "Earn-out tied to retention and growth in module revenue",
+        "Bundle Orion analytics with Meridian cloud migrations",
+        "Few back-office savings; synergies come mostly from shared delivery"
+      ],
+      "dd": [
+        "What share of revenue comes from proprietary modules vs consulting days?",
+        "What retention terms apply to the founders and the 12 senior data engineers?",
+        "How defensible is the IP, and who owns models trained on client data?",
+        "Which Meridian cloud customers have live data-platform projects?",
+        "How have utilisation and billing rates moved over the past 8 quarters?"
+      ],
+      "notes": "Proceed subject to: (1) founder lock-in of at least 3 years with an earn-out; (2) IP ownership confirmed; (3) treat it as a capability bolt-on alongside a larger platform deal.",
+      "dir": "Data and AI differentiation",
+      "created": 2
+    },
+    {
+      "id": "vega",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Vega",
+      "name": "Brightfield Managed Services",
+      "desc": "Regional managed service provider supporting 220 SME and mid-market customers across Yorkshire and the North East.",
+      "sub": "Managed IT services",
+      "hq": "Leeds, UK",
+      "presence": "",
+      "ownership": "Private equity-backed",
+      "model": "Managed services",
+      "status": "Monitoring",
+      "fin": {
+        "rev": {
+          "v": 12,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 1.8,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 1.8,
+          "s": "c"
+        },
+        "rec": {
+          "v": 55,
+          "s": "c"
+        },
+        "growth": {
+          "v": 4,
+          "s": "c"
+        },
+        "ev": {
+          "v": 13,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "msp": 10,
+        "prof": 2
+      },
+      "geos": {
+        "uk": 12
+      },
+      "secs": {
+        "prof": 4,
+        "pub": 3,
+        "retail": 2,
+        "mfg": 3
+      },
+      "caps": {
+        "msp": 4,
+        "cloud": 3,
+        "cyber": 1.5
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.9,
+          "s": "c"
+        },
+        "rs": {
+          "v": 0.2,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 0.9,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Low",
+      "risks": [
+        "Pushes the group further from its objective of reducing IT services dependency",
+        "Low growth (4%) and below-group margins"
+      ],
+      "thesis": "A classic buy-and-build consolidation: strong cost synergies from overlapping operations, but it deepens dependence on traditional IT services rather than reducing it.",
+      "oneLine": "More of the same: cheaper scale with strong cost synergies and no strategic shift.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "Scale consolidation",
+      "created": 3
+    },
+    {
+      "id": "lyra",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Lyra",
+      "name": "Kestrel Cloud GmbH",
+      "desc": "Sovereign private-cloud hosting and managed Kubernetes for German Mittelstand manufacturers.",
+      "sub": "Cloud infrastructure",
+      "hq": "Munich, DE",
+      "presence": "",
+      "ownership": "Founder-owned",
+      "model": "Managed services",
+      "status": "Screening",
+      "fin": {
+        "rev": {
+          "v": 10,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 1.8,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 1.8,
+          "s": "c"
+        },
+        "rec": {
+          "v": 75,
+          "s": "c"
+        },
+        "growth": {
+          "v": 12,
+          "s": "c"
+        },
+        "ev": {
+          "v": 17,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "cloud": 10
+      },
+      "geos": {
+        "dach": 10
+      },
+      "secs": {
+        "mfg": 6,
+        "fin": 2,
+        "prof": 2
+      },
+      "caps": {
+        "cloud": 4,
+        "europe": 3,
+        "msp": 2,
+        "cyber": 2
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.6,
+          "s": "c"
+        },
+        "rs": {
+          "v": 0.6,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 1.4,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "High",
+      "risks": [
+        "German works council and language barriers complicate integration",
+        "Capability overlap limits strategic uplift beyond geography"
+      ],
+      "thesis": "Gives Meridian a credible DACH presence and data-sovereignty credentials, but overlaps with its existing cloud capability and carries high cross-border integration complexity.",
+      "oneLine": "Buys a European footprint in a capability Meridian already has.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "European infrastructure footprint",
+      "created": 4
+    },
+    {
+      "id": "sirius",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Sirius",
+      "name": "Aegis Identity Ltd",
+      "desc": "Identity and access management SaaS for regulated financial institutions in Ireland, the UK and Benelux.",
+      "sub": "Cybersecurity",
+      "hq": "Dublin, IE",
+      "presence": "",
+      "ownership": "Venture-backed",
+      "model": "Recurring SaaS",
+      "status": "Screening",
+      "fin": {
+        "rev": {
+          "v": 5,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 0.6,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 0.6,
+          "s": "c"
+        },
+        "rec": {
+          "v": 92,
+          "s": "c"
+        },
+        "growth": {
+          "v": 38,
+          "s": "c"
+        },
+        "ev": {
+          "v": 16,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "software": 3,
+        "security": 2
+      },
+      "geos": {
+        "ie": 2,
+        "uk": 2,
+        "benelux": 1
+      },
+      "secs": {
+        "fin": 4,
+        "pub": 1
+      },
+      "caps": {
+        "cyber": 4,
+        "software": 3.5,
+        "europe": 2,
+        "ai": 1.5
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.3,
+          "s": "c"
+        },
+        "rs": {
+          "v": 1.2,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 0.7,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Medium",
+      "risks": [
+        "Valuation of about 27x EBITDA leaves little margin for error",
+        "Early-stage profitability; growth must be sustained to justify the price"
+      ],
+      "thesis": "Strategically rich: security IP, software revenue and some European reach in one asset. But the price implies 27x current EBITDA, so the case rests on growth.",
+      "oneLine": "High-growth security software at a growth multiple.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "Security software IP",
+      "created": 5
+    },
+    {
+      "id": "draco",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Draco",
+      "name": "Pellworth Health Systems",
+      "desc": "Patient-flow and community-care scheduling software used by NHS trusts and private providers.",
+      "sub": "Vertical SaaS",
+      "hq": "Bristol, UK",
+      "presence": "",
+      "ownership": "Private equity-backed",
+      "model": "Recurring SaaS",
+      "status": "Screening",
+      "fin": {
+        "rev": {
+          "v": 9,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 2.2,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 2.2,
+          "s": "c"
+        },
+        "rec": {
+          "v": 85,
+          "s": "c"
+        },
+        "growth": {
+          "v": 9,
+          "s": "c"
+        },
+        "ev": {
+          "v": 20,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "software": 9
+      },
+      "geos": {
+        "uk": 9
+      },
+      "secs": {
+        "hlth": 8,
+        "pub": 1
+      },
+      "caps": {
+        "software": 4,
+        "data": 2.5,
+        "cloud": 1.5
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.5,
+          "s": "c"
+        },
+        "rs": {
+          "v": 0.5,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 1,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Medium",
+      "risks": [
+        "High dependence on NHS procurement and budgets",
+        "Raises healthcare sector concentration"
+      ],
+      "thesis": "Adds proprietary software and recurring revenue in a sector Meridian already serves, but concentrates exposure on NHS budgets and adds nothing in Europe.",
+      "oneLine": "Software without geographic diversification.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "UK vertical software",
+      "created": 6
+    },
+    {
+      "id": "cygnus",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Cygnus",
+      "name": "Fjord Data AS",
+      "desc": "Energy and maritime analytics platform with machine-learning forecasting models.",
+      "sub": "Data & analytics",
+      "hq": "Oslo, NO",
+      "presence": "",
+      "ownership": "Founder-owned",
+      "model": "Recurring SaaS",
+      "status": "Screening",
+      "fin": {
+        "rev": {
+          "v": 4,
+          "s": "e"
+        },
+        "ebitdaR": {
+          "v": 0.5,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 0.5,
+          "s": "c"
+        },
+        "rec": {
+          "v": 70,
+          "s": "c"
+        },
+        "growth": {
+          "v": 30,
+          "s": "c"
+        },
+        "ev": {
+          "v": 9,
+          "s": "e"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "data": 4
+      },
+      "geos": {
+        "nordics": 4
+      },
+      "secs": {
+        "mfg": 2,
+        "prof": 1,
+        "fin": 1
+      },
+      "caps": {
+        "data": 4,
+        "ai": 3.5,
+        "europe": 2.5
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.2,
+          "s": "c"
+        },
+        "rs": {
+          "v": 0.4,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 0.6,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Medium–High",
+      "risks": [
+        "Sector focus has little overlap with Meridian's customers",
+        "Small scale and remote management"
+      ],
+      "thesis": "A low-cost entry into data, AI and the Nordics, though its energy and maritime focus sits far from Meridian's customer base.",
+      "oneLine": "A cheap niche option on data, AI and the Nordics.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "Nordic data niche",
+      "created": 7
+    },
+    {
+      "id": "hydra",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Hydra",
+      "name": "Castellan SOC Services",
+      "desc": "24/7 SOC-as-a-service and incident-response retainers for 140 mid-market clients.",
+      "sub": "Cybersecurity",
+      "hq": "Reading, UK",
+      "presence": "",
+      "ownership": "Private equity-backed",
+      "model": "Managed services",
+      "status": "Screening",
+      "fin": {
+        "rev": {
+          "v": 11,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 1.9,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 1.9,
+          "s": "c"
+        },
+        "rec": {
+          "v": 85,
+          "s": "c"
+        },
+        "growth": {
+          "v": 15,
+          "s": "c"
+        },
+        "ev": {
+          "v": 21,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "security": 11
+      },
+      "geos": {
+        "uk": 10,
+        "benelux": 1
+      },
+      "secs": {
+        "fin": 3,
+        "prof": 3,
+        "retail": 2,
+        "pub": 3
+      },
+      "caps": {
+        "cyber": 4,
+        "msp": 3,
+        "cloud": 2
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.7,
+          "s": "c"
+        },
+        "rs": {
+          "v": 1.4,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 0.9,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Low–Medium",
+      "risks": [
+        "Price (11x) is above Nova for similar capability",
+        "Overlaps with Meridian's NOC operations"
+      ],
+      "thesis": "A larger alternative to Nova with higher recurring revenue, at a higher price and with a less specialist capability set.",
+      "oneLine": "A bigger, pricier route to cyber scale.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "Security services at scale",
+      "created": 8
+    },
+    {
+      "id": "pavo",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Pavo",
+      "name": "Northgate Automation",
+      "desc": "Intelligent process automation and AI-agent deployment consultancy with reusable workflow IP.",
+      "sub": "Data & analytics",
+      "hq": "Birmingham, UK",
+      "presence": "",
+      "ownership": "Founder-owned",
+      "model": "Project / consulting",
+      "status": "Screening",
+      "fin": {
+        "rev": {
+          "v": 3.5,
+          "s": "e"
+        },
+        "ebitdaR": {
+          "v": 0.4,
+          "s": "e"
+        },
+        "ebitdaN": {
+          "v": null,
+          "s": "c"
+        },
+        "rec": {
+          "v": 45,
+          "s": "c"
+        },
+        "growth": {
+          "v": 42,
+          "s": "e"
+        },
+        "ev": {
+          "v": null,
+          "s": "c"
+        },
+        "mult": {
+          "v": 20,
+          "s": "e"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "mult",
+      "segs": {
+        "data": 2,
+        "prof": 1.5
+      },
+      "geos": {
+        "uk": 3.5
+      },
+      "secs": {
+        "fin": 1.5,
+        "prof": 1,
+        "pub": 1
+      },
+      "caps": {
+        "ai": 4.5,
+        "data": 2.5,
+        "software": 2
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.1,
+          "s": "c"
+        },
+        "rs": {
+          "v": 0.6,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 0.4,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Medium",
+      "risks": [
+        "Only 45% recurring, so it dilutes the recurring revenue mix",
+        "Value sits with a small team of specialists"
+      ],
+      "thesis": "A fast-growing AI automation tuck-in that strengthens Meridian's automation proposition, but it is mostly project revenue.",
+      "oneLine": "An AI talent acqui-hire.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "AI capability tuck-in",
+      "created": 9
+    },
+    {
+      "id": "tucana",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Tucana",
+      "name": "Ostra Cloud Services SL",
+      "desc": "Managed cloud and hybrid-infrastructure provider for Iberian mid-market enterprises.",
+      "sub": "Cloud infrastructure",
+      "hq": "Madrid, ES",
+      "presence": "",
+      "ownership": "Private equity-backed",
+      "model": "Managed services",
+      "status": "Screening",
+      "fin": {
+        "rev": {
+          "v": 7,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 1.1,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": null,
+          "s": "c"
+        },
+        "rec": {
+          "v": 68,
+          "s": "e"
+        },
+        "growth": {
+          "v": 10,
+          "s": "c"
+        },
+        "ev": {
+          "v": null,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "cloud": 5,
+        "msp": 2
+      },
+      "geos": {
+        "iberia": 7
+      },
+      "secs": {
+        "retail": 3,
+        "prof": 2,
+        "mfg": 2
+      },
+      "caps": {
+        "cloud": 3.5,
+        "msp": 3,
+        "europe": 3
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.4,
+          "s": "c"
+        },
+        "rs": {
+          "v": null,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": null,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "High",
+      "risks": [
+        "High integration complexity for a small asset",
+        "Mostly duplicates existing capabilities"
+      ],
+      "thesis": "A low-cost route into Iberia, replicating Meridian's existing model in a new market, with limited capability uplift. Valuation guidance has not been received.",
+      "oneLine": "Geography without new capability.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "Southern Europe entry",
+      "created": 10
+    },
+    {
+      "id": "rigel",
+      "demo": true,
+      "source": "Demo dataset",
+      "codename": "Project Rigel",
+      "name": "Vantage Field Software",
+      "desc": "Field-service management SaaS for facilities and building-services contractors.",
+      "sub": "Vertical SaaS",
+      "hq": "Cambridge, UK",
+      "presence": "",
+      "ownership": "Founder-owned",
+      "model": "Recurring SaaS",
+      "status": "Monitoring",
+      "fin": {
+        "rev": {
+          "v": 6.5,
+          "s": "c"
+        },
+        "ebitdaR": {
+          "v": 1.6,
+          "s": "c"
+        },
+        "ebitdaN": {
+          "v": 1.6,
+          "s": "c"
+        },
+        "rec": {
+          "v": 88,
+          "s": "c"
+        },
+        "growth": {
+          "v": 18,
+          "s": "c"
+        },
+        "ev": {
+          "v": 15,
+          "s": "c"
+        },
+        "mult": {
+          "v": null,
+          "s": "c"
+        },
+        "netDebt": {
+          "v": null,
+          "s": "c"
+        }
+      },
+      "valBasis": "ev",
+      "segs": {
+        "software": 6.5
+      },
+      "geos": {
+        "uk": 5,
+        "benelux": 1.5
+      },
+      "secs": {
+        "prof": 3.5,
+        "house": 2,
+        "mfg": 1
+      },
+      "caps": {
+        "software": 4,
+        "europe": 1.5,
+        "data": 1.5
+      },
+      "customers": "",
+      "expansion": "",
+      "ip": "",
+      "deal": {
+        "cs": {
+          "v": 0.3,
+          "s": "c"
+        },
+        "rs": {
+          "v": 0.6,
+          "s": "c"
+        },
+        "margin": {
+          "v": 40,
+          "s": "e"
+        },
+        "integ": {
+          "v": 0.7,
+          "s": "c"
+        },
+        "fee": {
+          "v": 3,
+          "s": "e"
+        }
+      },
+      "cx": "Low–Medium",
+      "risks": [
+        "Smaller scale than Halden, so less impact on the group profile",
+        "Competitive market with US-backed rivals"
+      ],
+      "thesis": "A clean, highly recurring software asset that addresses the software gap at a sensible price, with a small Dutch customer base.",
+      "oneLine": "Software IP at a fair price, mostly UK.",
+      "synNote": "",
+      "integList": [],
+      "dd": [],
+      "notes": "",
+      "dir": "UK vertical software",
+      "created": 11
+    }
+  ],
+  "scenarios": [],
+  "assump": {},
+  "rec": {},
+  "notes": {},
+  "hurdle": 14,
+  "discount": 0.5,
+  "pins": [
+    "atlas",
+    "nova",
+    "orion"
+  ],
+  "stress": {
+    "syn": 100,
+    "attr": 0,
+    "norm": 0,
+    "integ": 0,
+    "val": 0
+  },
+  "scen": "base",
+  "baseline": {
+    "locked": true,
+    "at": "2 December 2026"
+  }
+}
