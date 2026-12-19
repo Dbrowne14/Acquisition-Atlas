@@ -3,5 +3,10 @@ import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
-  test: { environment: "node", include: ["lib/**/*.test.ts"] },
+  oxc: { jsx: { runtime: "automatic" } },
+  test: {
+    environment: "node",
+    include: ["lib/**/*.test.ts", "components/**/*.test.tsx"],
+    server: { deps: { inline: [/radix/] } },
+  },
 });
