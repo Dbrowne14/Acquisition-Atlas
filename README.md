@@ -16,7 +16,7 @@ pnpm typecheck
 pnpm build        # production build; deploys to Vercel with zero configuration
 ```
 
-Data is saved automatically in the browser (`localStorage`, key `acquisition-atlas-workspace-v2`). The Workspace menu loads or resets the demo dataset, clears the workspace, or starts a new group with Quick start.
+Data is saved automatically in the browser (`localStorage`, key `acquisition-atlas-workspace-v2`). The Workspace menu loads or resets the demo dataset, clears the workspace, starts a new group with Quick start, and exports or imports the whole workspace as JSON. Imported files go through the same Zod validation and migration as saved data, and an import can be undone.
 
 ## Workspaces
 
@@ -54,6 +54,8 @@ Principles carried into the code:
 - **Capabilities are scored on materiality, not absolute size.** Evidence-based scores measure a capability's revenue as a share of the group's revenue (2% = 1, 6% = 2, 16% = 3, 30% = 4, 60% = 5), so the same scale works for a £50m group and a £5bn one. At £50m the bands are £1m / £3m / £8m / £15m / £30m.
 - **Stress is per deal, the hurdle is policy.** Each target keeps its own stress case (`stressBy`), so stressing one deal never moves another's signal. The hurdle rate applies to every target.
 - **One reporting currency** (£, $ or €) per workspace; figures switch to "bn" from a billion. No FX conversion is applied.
+- **Synergies ramp up; they don't arrive on day one.** Yield is run-rate EBITDA contribution ÷ (total investment + synergy ramp-up shortfall). With a straight-line ramp over N years the shortfall is (N − 1) ÷ 2 years of run-rate synergies, charged once. Budget use stays cash only.
+- **The decision rule is explicit and editable.** The indicative signal is a 2×2 of price (yield vs hurdle) and strategy (share of the weighted gap closed). The thresholds (45% to Proceed, 25% for conditions, 80% of hurdle as a near miss) and the attrition margin are group policy, edited in Investment Assessment › Stress test and shown as a rule table.
 - **Every slider has a typed box.** Sliders cover the usual range for the target's size; typed values go beyond it, and clearing the box returns to the target profile figure.
 - `lib/calc` is framework-free, so the same functions can run on a server or feed an Excel export.
 
@@ -78,7 +80,7 @@ Saved data is validated with Zod on load, and older prototype data is migrated: 
 ## Tests
 
 - `lib/calc/rules.test.ts`: every calculation rule (capability scoring and scale invariance, importance, gaps, post-deal levels, target figures, simulation, mix, scorecard, stress test, per-target stress independence, signal, completeness, currency formatting, CSV, migration).
-- `lib/calc/acceptance.test.ts`: the acceptance figures from the demo data (for example, Halden closes 57% of the weighted gap at EV £32.0m, a 15.1% yield and **Proceed**).
+- `lib/calc/acceptance.test.ts`: the acceptance figures from the demo data (for example, Halden closes 57% of the weighted gap at EV £32.0m, a 14.8% yield after the synergy ramp-up and **Proceed**).
 - `components/__tests__/screens.test.tsx`: server-renders every workspace tab and dialog with the demo data and checks that the acceptance figures appear in the UI.
 
 ## Next stage

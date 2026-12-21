@@ -4,13 +4,13 @@ import { fmtDate, fmtHead, m1, pc, pc0, todayLong, xx } from "@/lib/calc/format"
 import { simulate, type Ctx } from "@/lib/calc/simulate";
 import { assumptionsFor, displayName, estimateCount, missingFor, shortName, tv } from "@/lib/calc/target";
 import { PRESETS, REC_CHOICES } from "@/lib/model/constants";
-import type { RecChoice, Stress, Target } from "@/lib/model/types";
+import type { DecisionRules, RecChoice, Stress, Target } from "@/lib/model/types";
 import { useActions, useCtx, useGo, useSelection, useTab } from "@/lib/hooks/useApp";
 import { useUI } from "@/lib/store/ui";
 import { useWorkspace } from "@/lib/store/workspace";
 import { Modal } from "@/components/ui/Dialog";
 import { TabBar } from "@/components/ui/TabBar";
-import { cx, cxColour, Note, OBJ_TONE, Panel, SliderField, Val } from "@/components/ui/primitives";
+import { cx, cxColour, Note, NumberBox, OBJ_TONE, Panel, SliderField, Val } from "@/components/ui/primitives";
 
 const REC_COL: Record<string, [string, string]> = {
   Proceed: ["#0F766E", "#FFFFFF"],
@@ -33,15 +33,15 @@ export const assess = (ctx: Ctx, t: Target) => {
   const R = simulate(ctx, [t]);
   const rev = tv(t, "rev");
   const TS = targetStress(ws, t.id);
-  const ST = stressTest(a, rev, TS.stress, ws.hurdle);
+  const ST = stressTest(a, rev, TS.stress, ws.hurdle, ws.rules.attrMargin);
   const est = estimateCount(t);
   const miss = missingFor(t);
-  const { signal, why } = indicativeSignal(ST, R.close, ws.hurdle, est, miss);
+  const { signal, why } = indicativeSignal(ST, R.close, ws.hurdle, est, miss, ws.rules);
   const saved = ws.rec[t.id];
   const choice: string = saved || (signal === "Insufficient data" ? "Not yet decided" : signal);
   const override = !!saved && saved !== signal && signal !== "Insufficient data";
   const notes = ws.notes[t.id] !== undefined ? ws.notes[t.id] : t.notes || "";
-  const cases = CASES.map(([k, l]) => ({ k, l, r: stressTest(a, rev, PRESETS[k], ws.hurdle) }));
+  const cases = CASES.map(([k, l]) => ({ k, l, r: stressTest(a, rev, PRESETS[k], ws.hurdle, ws.rules.attrMargin) }));
   const integ = t.integList?.length
     ? t.integList
     : [
@@ -303,7 +303,7 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
   const SS: { k: keyof Stress; label: string; range: [number, number]; limits: [number, number]; step: number; fmt: (v: number) => string; note: string }[] = ST
     ? [
         { k: "syn", label: "Synergy realisation", range: [0, 150], limits: [0, 300], step: 5, fmt: (v) => v + "% of plan", note: "Applies to cost and revenue synergies" },
-        { k: "attr", label: "Customer attrition (target revenue)", range: [0, 30], limits: [0, 100], step: 1, fmt: (v) => v + "%", note: tv(t, "rev") == null ? "Needs target revenue to apply" : "Lost EBITDA at a 45% contribution margin: " + m1(ST.lostE) },
+        { k: "attr", label: "Customer attrition (target revenue)", range: [0, 30], limits: [0, 100], step: 1, fmt: (v) => v + "%", note: tv(t, "rev") == null ? "Needs target revenue to apply" : "Lost EBITDA at a " + ws.rules.attrMargin + "% contribution margin (set in investment policy): " + m1(ST.lostE) },
         { k: "norm", label: "EBITDA normalisation adjustment", range: [-30, 0], limits: [-90, 50], step: 1, fmt: (v) => v + "%", note: "Diligence finds lower EBITDA, but price stays on vendor figure" },
         { k: "integ", label: "Integration cost overrun", range: [0, 100], limits: [-50, 400], step: 5, fmt: (v) => (v >= 0 ? "+" : "") + v + "%", note: "Integration costs " + m1(ST.integ) },
         { k: "val", label: "Acquisition valuation change", range: [-10, 30], limits: [-60, 150], step: 1, fmt: (v) => (v > 0 ? "+" : "") + v + "%", note: "Competitive auction or price chip · EV " + m1(ST.ev) },
@@ -339,7 +339,7 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
         >
           <div className="space-y-4">
             <p className="text-[11.5px] text-muted">
-              Stress settings apply to {displayName(t)} only. The hurdle rate below is group policy and applies to every target.
+              Stress settings apply to {displayName(t)} only. The hurdle rate and decision rules below are group policy and apply to every target.
             </p>
             {SS.map((x) => (
               <SliderField
@@ -355,21 +355,6 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
                 onChange={(v) => v != null && setStress(x.k, v)}
               />
             ))}
-            <label className="flex items-center gap-2 border-t border-line pt-3">
-              <span className="text-[12.5px] font-medium">Hurdle rate (run-rate EBITDA yield) · all targets</span>
-              <input
-                type="number"
-                className="input num !w-20"
-                min={1}
-                max={60}
-                value={ws.hurdle}
-                onChange={(e) => {
-                  const v = parseFloat(e.target.value);
-                  act.patch({ hurdle: isNaN(v) || v <= 0 ? 1 : Math.min(60, v) });
-                }}
-              />
-              <span className="text-muted">%</span>
-            </label>
           </div>
         </Panel>
         <Panel title="Outputs">
@@ -399,7 +384,9 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
                   <div className="h-full rounded-sm" style={{ width: `${Math.max(0, Math.min(100, ((ST.yld || 0) / scale) * 100))}%`, background: yc }} />
                   <div className="absolute -top-1 h-5 w-0.5 bg-ink" style={{ left: `${Math.min(99, (h / scale) * 100)}%` }} title={"Hurdle " + ws.hurdle + "%"} />
                 </div>
-                <div className="mt-1 text-[11px] text-muted">Hurdle {ws.hurdle}%</div>
+                <div className="mt-1 text-[11px] text-muted">
+                  Hurdle {ws.hurdle}% · contribution ÷ (investment {m1(ST.inv)} + synergy ramp-up {m1(ST.ramp)})
+                </div>
               </div>
               <dl className="grid grid-cols-2 gap-3">
                 <div className="rounded border border-[#CFE8E2] bg-tint px-3 py-2">
@@ -439,11 +426,85 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
           </table>
         </Panel>
       )}
+      <Policy ctx={ctx} A={A} />
       <p className="text-[11.5px] text-muted">
-        A pre-tax screening heuristic, not a DCF or IRR. Maximum EV is the price at which run-rate EBITDA (after stress) divided by total investment equals the hurdle. Price stays on the
+        A pre-tax screening heuristic, not a DCF or IRR. Yield is run-rate EBITDA contribution (after stress) divided by total investment plus the synergy ramp-up: the
+        synergy EBITDA not yet earned while synergies build to run-rate, charged once. Maximum EV is the price at which that yield equals the hurdle. Price stays on the
         vendor&apos;s EBITDA; only the contribution is stressed.
       </p>
     </div>
+  );
+};
+
+/** Group investment policy: hurdle and the thresholds behind the indicative signal, editable and shown as rules. */
+const Policy = ({ ctx, A }: { ctx: Ctx; A: A }) => {
+  const ws = ctx.ws;
+  const act = useActions();
+  const R = ws.rules;
+  const setRule = (k: keyof DecisionRules, v: number | null) => {
+    if (v == null) return;
+    act.update((w) => {
+      const r = { ...w.rules, [k]: v };
+      // Keep the two gap thresholds in order: conditional can't exceed proceed.
+      if (k === "proceedGap" && r.conditionalGap > v) r.conditionalGap = v;
+      if (k === "conditionalGap" && r.proceedGap < v) r.proceedGap = v;
+      return { ...w, rules: r };
+    });
+  };
+  const fields: { k: keyof DecisionRules | "hurdle"; label: string; note: string; lim: [number, number] }[] = [
+    { k: "hurdle", label: "Hurdle rate (run-rate EBITDA yield)", note: "Set by finance relative to the cost of capital", lim: [1, 60] },
+    { k: "proceedGap", label: "Gap closed to Proceed", note: "Share of the weighted strategic gap", lim: [0, 100] },
+    { k: "conditionalGap", label: "Gap closed to Proceed with conditions", note: "Must not exceed the Proceed threshold", lim: [0, 100] },
+    { k: "nearMiss", label: "Near miss on price", note: "Yield at least this share of the hurdle is Defer, not Reject", lim: [0, 100] },
+    { k: "attrMargin", label: "Margin lost on churned revenue", note: "Used by the customer attrition stress", lim: [0, 100] },
+  ];
+  const rules: [Signal, string][] = [
+    ["Proceed", "Yield ≥ " + ws.hurdle + "% and closes ≥ " + R.proceedGap + "% of the gap"],
+    ["Proceed subject to conditions", "Yield ≥ " + ws.hurdle + "% and closes ≥ " + R.conditionalGap + "% of the gap"],
+    ["Defer", "Yield ≥ " + ws.hurdle + "% but closes < " + R.conditionalGap + "%; or yield ≥ " + R.nearMiss + "% of the hurdle; or closes ≥ " + R.proceedGap + "% but over-priced"],
+    ["Reject", "Below the hurdle with limited strategic contribution"],
+  ];
+  return (
+    <Panel title="Investment policy · all targets" note="Agree these once so every deal faces the same test">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="space-y-2.5">
+          {fields.map((f) => (
+            <div key={f.k} className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[12.5px] font-medium">{f.label}</div>
+                <div className="text-[11px] text-muted">{f.note}</div>
+              </div>
+              <span className="flex items-center gap-1.5">
+                <NumberBox
+                  label={f.label}
+                  value={f.k === "hurdle" ? ws.hurdle : R[f.k]}
+                  min={f.lim[0]}
+                  max={f.lim[1]}
+                  onChange={(v) => (f.k === "hurdle" ? v != null && act.patch({ hurdle: v }) : setRule(f.k, v))}
+                />
+                <span className="text-muted">%</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <div>
+          <div className="label mb-2">How the indicative signal is decided</div>
+          <table className="tbl">
+            <tbody>
+              {rules.map(([sig, rule]) => (
+                <tr key={sig} className={A.signal === sig ? "bg-tint-2" : ""}>
+                  <td className="font-medium whitespace-nowrap" style={{ color: signalFg(sig) }}>
+                    {sig}
+                  </td>
+                  <td className="text-[12px]">{rule}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-[11px] text-muted">The highlighted row is this target in its current stress case. The signal informs the recommendation; management makes the call.</p>
+        </div>
+      </div>
+    </Panel>
   );
 };
 
@@ -626,7 +687,8 @@ const Committee = ({ open, onClose, ctx, t, A }: { open: boolean; onClose: () =>
           <p className="mt-1 text-muted">{A.why}</p>
         </section>
         <footer className="mt-4 border-t border-line pt-2 text-[10px] text-muted">
-          Data quality: {quality} Screening heuristic, pre-tax; not a DCF or IRR.
+          Data quality: {quality} Screening heuristic, pre-tax; not a DCF or IRR. Yield charges the synergy ramp-up. Signal rules: Proceed at ≥ {ws.rules.proceedGap}% of the gap
+          closed, conditions at ≥ {ws.rules.conditionalGap}%, against a {ws.hurdle}% hurdle.
         </footer>
       </article>
     </Modal>

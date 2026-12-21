@@ -261,7 +261,7 @@ const Financials = ({ ctx, t, R }: { ctx: Ctx; t: Target; R: SimResult }) => {
     { l: "Total acquisition investment", v: m1(R.inv), n: "EV + fees + integration costs" },
     { l: "Headline multiple", v: xx(R.head), n: "EV ÷ standalone EBITDA" },
     { l: "Synergy-adjusted multiple", v: xx(R.synAdj), n: "EV ÷ (EBITDA + run-rate synergies)", teal: true },
-    { l: "Run-rate EBITDA yield", v: pc(R.yld), n: "(EBITDA + synergies) ÷ total investment" },
+    { l: "Run-rate EBITDA yield", v: pc(R.yld), n: "(EBITDA + synergies) ÷ (investment + " + m1(R.ramp) + " synergy ramp-up)" },
     { l: "Transaction fees", v: R.evK == null ? "—" : m1(R.fees), n: a.fee.toFixed(2) + "% of EV" },
     { l: "Integration costs", v: a.integ == null ? "Not assessed" : m1(R.integ), n: "One-off, years 1–2", amber: a.integ == null },
     { l: "Net debt / (cash)", v: R.ndKnown ? m1(R.netDebt) : "Unknown", n: "Settled from EV at completion" },
@@ -408,7 +408,7 @@ const Scenarios = ({ ctx, t }: { ctx: Ctx; t: Target }) => {
   const cols = [
     { id: "cur", name: "Current (unsaved)", assump: cur, stress: targetStress(ws, t.id).stress, hurdle: ws.hurdle },
     ...scs.map((sc) => ({ id: sc.id, name: sc.name, assump: { ...defaultAssumptions(t), ...sc.assump } as DealAssumptions, stress: sc.stress, hurdle: sc.hurdle })),
-  ].map((c) => ({ c, r: simulate(ctx, [t], { [t.id]: c.assump }), st: stressTest(c.assump, tv(t, "rev"), c.stress, c.hurdle) }));
+  ].map((c) => ({ c, r: simulate(ctx, [t], { [t.id]: c.assump }), st: stressTest(c.assump, tv(t, "rev"), c.stress, c.hurdle, ws.rules.attrMargin) }));
   const rows: [string, (x: (typeof cols)[number]) => string][] = [
     ["Valuation multiple", (x) => (x.c.assump.mult != null ? x.c.assump.mult.toFixed(2) + "x" : "—")],
     ["Normalised EBITDA", (x) => m1(x.c.assump.normE)],

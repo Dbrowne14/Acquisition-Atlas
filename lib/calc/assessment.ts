@@ -1,10 +1,10 @@
 // Objective scorecard, capability ladder, stress test and indicative signal.
-import { PRESETS } from "@/lib/model/constants";
-import type { DealAssumptions, Stress, Target, TargetStress, Workspace } from "@/lib/model/types";
+import { DEFAULT_RULES, PRESETS } from "@/lib/model/constants";
+import type { DealAssumptions, DecisionRules, Stress, Target, TargetStress, Workspace } from "@/lib/model/types";
 import { afterList, closedList, gapOf, targetCap } from "./capability";
 import { div, pc } from "./format";
 import type { Ctx, SimResult } from "./simulate";
-import { evOf, tv } from "./target";
+import { evOf, rampShortfall, tv } from "./target";
 
 export type ObjStatus =
   | "Addressed"
@@ -141,6 +141,8 @@ export interface StressResult {
   syn: number;
   ev: number;
   integ: number;
+  /** Synergy EBITDA not yet earned while synergies ramp up to run-rate (one-off). */
+  ramp: number;
   contrib: number;
   inv: number;
   yld: number | null;
@@ -151,6 +153,11 @@ export interface StressResult {
 
 /**
  * Stress test. Price stays on vendor EBITDA; only the contribution is stressed.
+ *
+ * Yield = run-rate EBITDA contribution ÷ (total investment + synergy ramp-up shortfall).
+ * Synergies take `years` to reach run-rate, so the EBITDA missed on the way is charged as a
+ * one-off cost of the deal rather than assuming full synergies from day one.
+ * Maximum EV is the price at which that yield equals the hurdle.
  * Returns null when valuation or EBITDA is unknown.
  */
 export const stressTest = (
@@ -158,35 +165,49 @@ export const stressTest = (
   targetRev: number | null,
   st: Stress,
   hurdlePct: number,
+  attrMarginPct: number = DEFAULT_RULES.attrMargin,
 ): StressResult | null => {
   const h = hurdlePct / 100;
   const ev0 = evOf(a);
   if (a.normE == null || ev0 == null) return null;
   const normE = a.normE * (1 + st.norm / 100);
-  const lostE = targetRev == null ? 0 : ((targetRev * st.attr) / 100) * 0.45;
+  const lostE = targetRev == null ? 0 : ((targetRev * st.attr) / 100) * (attrMarginPct / 100);
   const syn = (((a.cs || 0) + ((a.rs || 0) * a.margin) / 100) * st.syn) / 100;
+  const ramp = rampShortfall(syn, a.years);
   const ev = ev0 * (1 + st.val / 100);
   const integ = (a.integ || 0) * (1 + st.integ / 100);
   const contrib = normE - lostE + syn;
   const inv = ev * (1 + a.fee / 100) + integ;
-  const maxEV = Math.max(0, (contrib / h - integ) / (1 + a.fee / 100));
-  return { normE, lostE, syn, ev, integ, contrib, inv, yld: div(contrib, inv), maxEV, head: maxEV - ev, eff: normE - lostE > 0 ? ev / (normE - lostE) : null };
+  const maxEV = Math.max(0, (contrib / h - integ - ramp) / (1 + a.fee / 100));
+  return { normE, lostE, syn, ev, integ, ramp, contrib, inv, yld: div(contrib, inv + ramp), maxEV, head: maxEV - ev, eff: normE - lostE > 0 ? ev / (normE - lostE) : null };
 };
 
-export const stressPresets = (a: DealAssumptions, t: Target, hurdlePct: number) =>
-  (["down", "base", "up"] as const).map((k) => ({ key: k, r: stressTest(a, tv(t, "rev"), PRESETS[k], hurdlePct) }));
+export const stressPresets = (a: DealAssumptions, t: Target, hurdlePct: number, rules: DecisionRules = DEFAULT_RULES) =>
+  (["down", "base", "up"] as const).map((k) => ({ key: k, r: stressTest(a, tv(t, "rev"), PRESETS[k], hurdlePct, rules.attrMargin) }));
 
 export type Signal = "Proceed" | "Proceed subject to conditions" | "Defer" | "Reject" | "Insufficient data";
 
+/**
+ * Indicative signal: a 2×2 of price (yield vs hurdle) and strategy (share of weighted gap closed).
+ *   Proceed                        yield ≥ hurdle and gap closed ≥ proceedGap
+ *   Proceed subject to conditions  yield ≥ hurdle and gap closed ≥ conditionalGap
+ *   Defer                          yield ≥ hurdle but little strategic value; or a near miss on
+ *                                  price (yield ≥ nearMiss% of hurdle); or strategic but over-priced
+ *   Reject                         below the hurdle with limited strategic value
+ */
 export const indicativeSignal = (
   stress: StressResult | null,
   strat: number | null,
   hurdlePct: number,
   estimates: number,
   missing: string[],
+  rules: DecisionRules = DEFAULT_RULES,
 ): { signal: Signal; why: string } => {
   const h = hurdlePct / 100;
   const s = strat == null ? 0 : strat;
+  const pro = rules.proceedGap / 100,
+    con = rules.conditionalGap / 100,
+    near = rules.nearMiss / 100;
   const p0 = (v: number) => Math.round(v * 100) + "%";
   let signal: Signal, why: string;
   if (!stress) {
@@ -194,20 +215,20 @@ export const indicativeSignal = (
     why = "A valuation and EBITDA are needed before an investment signal can be given. Missing: " + missing.join(", ") + ".";
   } else {
     const y = stress.yld ?? -Infinity;
-    if (y >= h && s >= 0.45) {
+    if (y >= h && s >= pro) {
       signal = "Proceed";
-      why = "Clears the " + hurdlePct + "% hurdle and closes " + p0(s) + " of the weighted strategic gap.";
-    } else if (y >= h && s >= 0.25) {
+      why = "Clears the " + hurdlePct + "% hurdle and closes " + p0(s) + " of the weighted strategic gap (" + rules.proceedGap + "% needed).";
+    } else if (y >= h && s >= con) {
       signal = "Proceed subject to conditions";
-      why = "Financially attractive (" + pc(stress.yld) + " yield) but closes only " + p0(s) + " of the strategic gap. Needs a clear role in a wider plan.";
+      why = "Financially attractive (" + pc(stress.yld) + " yield) but closes only " + p0(s) + " of the strategic gap (" + rules.proceedGap + "% for Proceed). Needs a clear role in a wider plan.";
     } else if (y >= h) {
       signal = "Defer";
-      why = "Meets the hurdle but adds little strategically (" + p0(s) + " of the gap).";
-    } else if (y >= h * 0.8 || s >= 0.45) {
+      why = "Meets the hurdle but adds little strategically (" + p0(s) + " of the gap, below " + rules.conditionalGap + "%).";
+    } else if (y >= h * near || s >= pro) {
       signal = "Defer";
       why =
         "Yield of " + pc(stress.yld) + " is below the " + hurdlePct + "% hurdle in this case" +
-        (s >= 0.45 ? ", though it is strategically important. Renegotiate price or structure." : ".");
+        (s >= pro ? ", though it is strategically important. Renegotiate price or structure." : ", but within " + (100 - rules.nearMiss) + "% of it.");
     } else {
       signal = "Reject";
       why = "Below the hurdle (" + pc(stress.yld) + ") with limited strategic contribution in this case.";

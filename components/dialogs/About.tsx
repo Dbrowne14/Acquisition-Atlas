@@ -18,6 +18,7 @@ export const About = () => {
   const hurdle = useWorkspace((s) => s.ws.hurdle);
   const disc = useWorkspace((s) => s.ws.discount ?? 0.5);
   const groupRev = useWorkspace((s) => s.ws.group.rev);
+  const rules = useWorkspace((s) => s.ws.rules);
   const bands = bandText(groupRev);
   const cycle = [
     ["Strategy and themes", "Records objectives and turns them into weighted capability gaps", "Corporate development, executive team"],
@@ -34,6 +35,9 @@ export const About = () => {
     ["Integration discount", disc.toFixed(1) + " points", "Reflects how much acquired capability survives integration."],
     ["Gap weighting", "Importance from objective priority (High 5, Medium 3, Low 1)", "Keeps the gap analysis tied to the agreed strategy."],
     ["Hurdle rate", hurdle + "% run-rate EBITDA yield", "Set by finance relative to the cost of capital."],
+    ["Signal thresholds", "Proceed ≥ " + rules.proceedGap + "% of gap closed · conditions ≥ " + rules.conditionalGap + "% · near miss ≥ " + rules.nearMiss + "% of hurdle", "Makes the decision rule explicit and the same for every deal. Edit in Investment Assessment › Stress test."],
+    ["Synergy ramp-up", "Straight-line to run-rate; the shortfall, (years − 1) ÷ 2 × run-rate synergies, is charged once in the yield", "Stops a deal looking better because its synergies are assumed from day one."],
+    ["Attrition margin", rules.attrMargin + "% of churned revenue is lost EBITDA", "Contribution margin differs by business model."],
     ["Stress defaults", "Downside: 50% synergies, 8% attrition, −10% EBITDA, +50% integration, +10% price", "Agree the downside once so every deal faces the same test. Each target keeps its own case; the hurdle is group-wide."],
   ];
   const next = [

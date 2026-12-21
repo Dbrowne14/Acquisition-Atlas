@@ -1,7 +1,7 @@
 // Zod schemas: validate persisted data on load, and migrate older saved workspaces.
 import { z } from "zod";
 import { demoWorkspace } from "@/lib/data/demo";
-import { PRESETS, PRIORITY_WEIGHT } from "./constants";
+import { DEFAULT_RULES, PRESETS, PRIORITY_WEIGHT } from "./constants";
 import type { Priority, Workspace } from "./types";
 
 const num = z.number().refine((v) => isFinite(v));
@@ -141,6 +141,14 @@ export const WorkspaceSchema = z.object({
   rec: z.record(z.string(), z.enum(["Proceed", "Proceed subject to conditions", "Defer", "Reject"])).catch({}),
   notes: z.record(z.string(), z.string()).catch({}),
   hurdle: num.catch(14),
+  rules: z
+    .object({
+      proceedGap: num.catch(DEFAULT_RULES.proceedGap),
+      conditionalGap: num.catch(DEFAULT_RULES.conditionalGap),
+      nearMiss: num.catch(DEFAULT_RULES.nearMiss),
+      attrMargin: num.catch(DEFAULT_RULES.attrMargin),
+    })
+    .catch({ ...DEFAULT_RULES }),
   discount: num.catch(0.5),
   pins: strArr,
   stressBy: z

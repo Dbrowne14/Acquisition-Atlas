@@ -49,6 +49,13 @@ export const assumptionsFor = (t: Target, ws: Pick<Workspace, "assump">): DealAs
   ...((ws.assump || {})[t.id] || {}),
 });
 
+/**
+ * Synergy ramp-up shortfall: run-rate synergy EBITDA not earned while synergies build up.
+ * With a straight-line ramp over N years, year k earns k/N of run-rate, so the total shortfall is
+ * Σ(1 − k/N) = (N − 1) / 2 years of run-rate synergies. One year to run-rate means no shortfall.
+ */
+export const rampShortfall = (runRateSynergies: number, years: number) => (runRateSynergies * (Math.max(1, years) - 1)) / 2;
+
 export const evOf = (a: Pick<DealAssumptions, "mult" | "normE" | "evFixed">): number | null =>
   a.mult != null && a.normE != null && a.normE > 0 ? a.mult * a.normE : a.evFixed;
 

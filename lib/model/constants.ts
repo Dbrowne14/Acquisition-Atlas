@@ -1,4 +1,4 @@
-import type { Complexity, Currency, ObjKind, Priority, Stress } from "./types";
+import type { Complexity, Currency, DecisionRules, ObjKind, Priority, Stress } from "./types";
 
 export const CURRENCIES: { v: Currency; l: string }[] = [
   { v: "GBP", l: "£ Pound sterling" },
@@ -58,6 +58,8 @@ export const PRESETS: Record<"down" | "base" | "up", Stress> = {
   base: { syn: 100, attr: 0, norm: 0, integ: 0, val: 0 },
   up: { syn: 120, attr: 0, norm: 0, integ: 0, val: -5 },
 };
+
+export const DEFAULT_RULES: DecisionRules = { proceedGap: 45, conditionalGap: 25, nearMiss: 80, attrMargin: 45 };
 
 export const REC_CHOICES = ["Proceed", "Proceed subject to conditions", "Defer", "Reject"] as const;
 

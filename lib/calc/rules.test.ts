@@ -8,7 +8,7 @@ import { afterList, bandAmounts, capEvidence, closedList, closure, deriveCaps, i
 import { autoMap, buildImport, importFields, parseCSV, templateCSV } from "./csv";
 import { F, dm, dpt, fmtHead, m1, parseNum, pc, r05, setCurrency, xx } from "./format";
 import { buildCtx, mix, recurringMix, simulate } from "./simulate";
-import { assumptionsFor, completeness, defaultAssumptions, estimateCount, missingFor, normE, targetEV, targetMult } from "./target";
+import { assumptionsFor, completeness, defaultAssumptions, estimateCount, missingFor, normE, rampShortfall, targetEV, targetMult } from "./target";
 
 const cap = (p: Partial<Capability>): Capability => ({
   id: "x", name: "X", cur: 0, des: 0, imp: 1, impAuto: true, basis: "judgement", why: "", ...p,
@@ -199,7 +199,9 @@ describe("simulation", () => {
     expect(r.equity).toBe(35);
     expect(r.head).toBe(8);
     expect(r.synAdj).toBeCloseTo(40 / 7, 9);
-    expect(r.yld).toBeCloseTo(7 / 44, 9);
+    // £2m synergies over 2 years: year 1 earns half, so £1m is charged as ramp-up.
+    expect(r.ramp).toBe(1);
+    expect(r.yld).toBeCloseTo(7 / 45, 9);
     expect(r.budUse).toBeCloseTo(44 / 40, 9);
     expect(r.y1E).toBe(26);
     expect(r.intl).toBeCloseTo(25 / 120, 9);
@@ -256,8 +258,35 @@ describe("objectives, stress and signal", () => {
     const a = { mult: 8, normE: 4, evFixed: null, cs: 0.8, rs: 1, margin: 40, integ: 1.5, fee: 3, years: 2 };
     const r = stressTest(a, 15, { syn: 100, attr: 0, norm: 0, integ: 0, val: 0 }, 14)!;
     expect(r.contrib).toBeCloseTo(5.2, 9);
-    expect(r.maxEV).toBeCloseTo((5.2 / 0.14 - 1.5) / 1.03, 9);
+    expect(r.ramp).toBeCloseTo(0.6, 9);
+    expect(r.maxEV).toBeCloseTo((5.2 / 0.14 - 1.5 - 0.6) / 1.03, 9);
     expect(stressTest({ ...a, normE: null, mult: null }, 15, { syn: 100, attr: 0, norm: 0, integ: 0, val: 0 }, 14)).toBeNull();
+  });
+  it("synergy ramp-up: (N − 1) / 2 years of run-rate synergies; none when immediate", () => {
+    expect(rampShortfall(2, 1)).toBe(0);
+    expect(rampShortfall(2, 2)).toBe(1);
+    expect(rampShortfall(2, 3)).toBe(2);
+    expect(rampShortfall(2, 4)).toBe(3);
+    const a = { mult: 8, normE: 4, evFixed: null, cs: 0.8, rs: 1, margin: 40, integ: 1.5, fee: 3, years: 1 };
+    const fast = stressTest(a, 15, { syn: 100, attr: 0, norm: 0, integ: 0, val: 0 }, 14)!;
+    const slow = stressTest({ ...a, years: 4 }, 15, { syn: 100, attr: 0, norm: 0, integ: 0, val: 0 }, 14)!;
+    expect(fast.ramp).toBe(0);
+    expect(slow.yld!).toBeLessThan(fast.yld!);
+    expect(slow.maxEV).toBeLessThan(fast.maxEV);
+  });
+  it("attrition uses the policy's contribution margin", () => {
+    const a = { mult: 8, normE: 4, evFixed: null, cs: 0, rs: 0, margin: 40, integ: 0, fee: 3, years: 1 };
+    const st = { syn: 100, attr: 10, norm: 0, integ: 0, val: 0 };
+    expect(stressTest(a, 20, st, 14)!.lostE).toBeCloseTo(0.9, 9); // default 45%
+    expect(stressTest(a, 20, st, 14, 30)!.lostE).toBeCloseTo(0.6, 9);
+  });
+  it("signal thresholds follow the group's decision rules", () => {
+    const st = (yld: number) => ({ yld } as never);
+    const strict = { proceedGap: 60, conditionalGap: 40, nearMiss: 90, attrMargin: 45 };
+    expect(indicativeSignal(st(0.15), 0.5, 14, 0, []).signal).toBe("Proceed");
+    expect(indicativeSignal(st(0.15), 0.5, 14, 0, [], strict).signal).toBe("Proceed subject to conditions");
+    expect(indicativeSignal(st(0.12), 0.1, 14, 0, []).signal).toBe("Defer"); // 12% ≥ 80% of 14%
+    expect(indicativeSignal(st(0.12), 0.1, 14, 0, [], strict).signal).toBe("Reject"); // 12% < 90% of 14%
   });
   it("signal thresholds", () => {
     const st = (yld: number) => ({ yld } as never);
@@ -348,5 +377,12 @@ describe("persistence schema and migration", () => {
     expect(ws.stressBy).toEqual({});
     expect(ws.group.currency).toBe("GBP");
     expect("stress" in ws).toBe(false);
+  });
+  it("an exported workspace imports unchanged; older files get the default decision rules", () => {
+    const ws = demoWorkspace();
+    expect(parseWorkspace(JSON.parse(JSON.stringify(ws)))).toEqual(ws);
+    const old = demoWorkspace() as unknown as Record<string, unknown>;
+    delete old.rules;
+    expect(parseWorkspace(old)!.rules).toEqual({ proceedGap: 45, conditionalGap: 25, nearMiss: 80, attrMargin: 45 });
   });
 });

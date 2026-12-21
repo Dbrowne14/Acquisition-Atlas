@@ -48,7 +48,7 @@ describe("screens render with demo data", () => {
     const o = r(SimulatorScreen, "overview");
     for (const x of ["57%", "£65.0m", "21.5%", "66.9%", "23.1%"]) expect(o, x).toContain(x);
     const f = r(SimulatorScreen, "financials");
-    for (const x of ["£32.0m", "£30.0m", "£34.5m", "8.0x", "6.2x", "15.1%", "69%"]) expect(f, x).toContain(x);
+    for (const x of ["£32.0m", "£30.0m", "£34.5m", "8.0x", "6.2x", "14.8%", "69%"]) expect(f, x).toContain(x);
     r(SimulatorScreen, "mix"); r(SimulatorScreen, "scenarios");
   });
   it("compare Halden + Nova", () => {
@@ -59,7 +59,7 @@ describe("screens render with demo data", () => {
   it("assessment Halden", () => {
     const s = r(AssessmentScreen, "summary"); expect(s).toContain("Proceed");
     const st = r(AssessmentScreen, "stress");
-    for (const x of ["9.5%", "£23.2m", "15.1%", "£34.6m", "16.6%", "£36.3m"]) expect(st, x).toContain(x);
+    for (const x of ["9.4%", "£22.9m", "14.8%", "£34.0m", "16.2%", "£35.6m"]) expect(st, x).toContain(x);
     r(AssessmentScreen, "risks");
   });
   it("assessment Nova / Sirius / Tucana", () => {

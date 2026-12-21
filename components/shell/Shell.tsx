@@ -7,6 +7,7 @@ import { m1 } from "@/lib/calc/format";
 import { displayName, evOf, assumptionsFor, targetEV } from "@/lib/calc/target";
 import { demoWorkspace } from "@/lib/data/demo";
 import { emptyWorkspace, blankTarget } from "@/lib/model/factory";
+import { parseWorkspace } from "@/lib/model/schema";
 import { useUI } from "@/lib/store/ui";
 import { startPersistence, useWorkspace } from "@/lib/store/workspace";
 import { SCREENS, useCtx, useGo, useSelection, type Screen } from "@/lib/hooks/useApp";
@@ -87,7 +88,9 @@ const Sidebar = () => {
 const WorkspaceMenu = () => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const ws = useWorkspace((s) => s.ws);
+  const notify = useWorkspace((s) => s.notify);
   const storageOk = useWorkspace((s) => s.storageOk);
   const replace = useWorkspace((s) => s.replace);
   const { ask, set } = useUI();
@@ -135,6 +138,48 @@ const WorkspaceMenu = () => {
     });
   };
 
+  /** Download the whole workspace as JSON: a backup, or a file to hand to a colleague. */
+  const exportWs = () => {
+    setOpen(false);
+    const slug = (ws.group.name || "workspace").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const blob = new Blob([JSON.stringify(ws, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug}-atlas-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify("Workspace exported");
+  };
+  /** Load a workspace file. It goes through the same Zod validation and migration as saved data. */
+  const importWs = (fl: File | undefined) => {
+    if (!fl) return;
+    if (fl.size > 10_000_000) return notify("That file is over 10 MB, so it isn't an Atlas workspace.");
+    const rd = new FileReader();
+    rd.onload = () => {
+      let next = null;
+      try {
+        next = parseWorkspace(JSON.parse(String(rd.result || "")));
+      } catch {
+        next = null;
+      }
+      if (!next) return notify("That file isn't a valid Atlas workspace. Nothing was changed.");
+      const w = next;
+      ask({
+        title: "Import “" + (w.group.name || "Untitled group") + "”?",
+        body: `This replaces your current workspace with the file's ${w.targets.length} targets, ${w.caps.length} capabilities and ${w.scenarios.length} saved scenarios. You can undo straight after.`,
+        ok: "Replace with imported workspace",
+        fn: () => {
+          replace(w, "Imported “" + (w.group.name || "workspace") + "”", true);
+          set({ sel: w.targets[0]?.id ?? null, cmp: null, compare: false, activeScen: null });
+          go("profile");
+        },
+      });
+    };
+    rd.onerror = () => notify("Couldn't read that file.");
+    rd.readAsText(fl);
+  };
+
   const item = "block w-full px-4 py-2 text-left text-[12.5px] hover:bg-surface disabled:opacity-45 disabled:hover:bg-transparent";
   return (
     <div className="relative" ref={ref}>
@@ -143,6 +188,17 @@ const WorkspaceMenu = () => {
         <span className={cx("chip !py-0", demo ? "border-[#F0D9BF] bg-amber-tint text-[#8A5A1E]" : "border-[#CFE8E2] bg-tint-3 text-teal-dk")}>{demo ? "Demo dataset" : "Your workspace"}</span>
         <span aria-hidden>▾</span>
       </button>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        aria-hidden
+        onChange={(e) => {
+          importWs(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
       {open && (
         <div role="menu" className="absolute top-9 right-0 z-30 w-[320px] rounded border border-line bg-white py-1 shadow-lg">
           <div className="px-4 py-2 text-[11.5px] text-muted">
@@ -165,6 +221,22 @@ const WorkspaceMenu = () => {
           <button role="menuitem" type="button" className={item} disabled={!demo} onClick={loadDemo}>
             Reset demo data
           </button>
+          <div className="my-1 border-t border-line" />
+          <button role="menuitem" type="button" className={item} onClick={exportWs}>
+            Export workspace (.json)
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            className={item}
+            onClick={() => {
+              setOpen(false);
+              fileRef.current?.click();
+            }}
+          >
+            Import workspace…
+          </button>
+          <div className="my-1 border-t border-line" />
           <button role="menuitem" type="button" className={cx(item, "text-amber-dk")} onClick={clear}>
             Clear workspace and start from scratch
           </button>

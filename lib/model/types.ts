@@ -151,6 +151,21 @@ export interface TargetStress {
   scen: ScenKey;
 }
 
+/**
+ * Group investment policy: the thresholds behind the indicative signal and stress test.
+ * Percentages (45 means 45%).
+ */
+export interface DecisionRules {
+  /** Share of the weighted gap a deal must close to Proceed. */
+  proceedGap: number;
+  /** Share of the weighted gap for Proceed subject to conditions. */
+  conditionalGap: number;
+  /** A yield at least this share of the hurdle is a near miss: Defer, not Reject. */
+  nearMiss: number;
+  /** EBITDA margin lost on revenue that churns in the attrition stress. */
+  attrMargin: number;
+}
+
 export interface Baseline {
   locked: boolean;
   at?: string | null;
@@ -173,6 +188,7 @@ export interface Workspace {
   rec: Record<string, RecChoice>;
   notes: Record<string, string>;
   hurdle: number;
+  rules: DecisionRules;
   discount: number;
   pins: string[];
   /** Stress case per target id. A target with no entry uses the base case. */

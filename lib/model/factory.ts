@@ -1,3 +1,4 @@
+import { DEFAULT_RULES } from "./constants";
 import type { Target, Workspace } from "./types";
 import { F, uid } from "@/lib/calc/format";
 
@@ -61,6 +62,7 @@ export const emptyWorkspace = (): Workspace => ({
   rec: {},
   notes: {},
   hurdle: 14,
+  rules: { ...DEFAULT_RULES },
   discount: 0.5,
   pins: [],
   stressBy: {},

@@ -2,7 +2,7 @@
 import type { Category, DealAssumptions, Target, Workspace } from "@/lib/model/types";
 import { closure, deriveCaps, totalWeightedGap, type DerivedCap } from "./capability";
 import { div, m1, nz, pc0, dpt } from "./format";
-import { assumptionsFor, displayName, evOf, tv } from "./target";
+import { assumptionsFor, displayName, evOf, rampShortfall, tv } from "./target";
 
 export interface GroupFigures {
   rev: number | null;
@@ -54,6 +54,8 @@ export interface SimResult {
   integ: number;
   tRec: number;
   y1: number;
+  /** Synergy ramp-up shortfall (one-off), charged in the yield. */
+  ramp: number;
   netDebt: number;
   ndKnown: boolean;
   revPF: number | null;
@@ -107,6 +109,7 @@ export const simulate = (ctx: Ctx, list: Target[], ovr: Record<string, DealAssum
     integ: 0,
     tRec: 0,
     y1: 0,
+    ramp: 0,
     netDebt: 0,
     ndKnown: true,
   };
@@ -144,6 +147,7 @@ export const simulate = (ctx: Ctx, list: Target[], ovr: Record<string, DealAssum
     r.rs += rs;
     r.integ += a.integ || 0;
     r.y1 += se / Math.max(1, a.years);
+    r.ramp += rampShortfall(se, a.years);
     const rec = tv(t, "rec");
     if (rec == null || rev == null) {
       r.okRecT = false;
@@ -197,7 +201,8 @@ export const simulate = (ctx: Ctx, list: Target[], ovr: Record<string, DealAssum
     budUse: div(inv, g.budget),
     left: inv != null && g.budget != null ? g.budget - inv : null,
     contrib,
-    yld: div(contrib, inv),
+    // Run-rate yield, charging the synergy ramp-up as a one-off cost. Budget use stays cash only.
+    yld: div(contrib, inv == null ? null : inv + r.ramp),
     y1E: eStand != null ? eStand + r.y1 : null,
     intl0: G.home ? share0(ws.geos, (d) => d.id !== G.home) : null,
     intl: G.home ? shareOf("geos", ws.geos, (d) => d.id !== G.home) : null,

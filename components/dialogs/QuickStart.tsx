@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CURRENCY_SYMBOL, numOrNull, todayLong, uid } from "@/lib/calc/format";
-import { CURRENCIES, PRIORITY_CYCLE, TEMPLATES, type TemplateKey } from "@/lib/model/constants";
+import { CURRENCIES, DEFAULT_RULES, PRIORITY_CYCLE, TEMPLATES, type TemplateKey } from "@/lib/model/constants";
 import type { Currency, ObjKind, Priority, Workspace } from "@/lib/model/types";
 import { useGo } from "@/lib/hooks/useApp";
 import { useUI } from "@/lib/store/ui";
@@ -107,6 +107,7 @@ const Inner = () => {
       rec: {},
       notes: {},
       hurdle: 14,
+      rules: { ...DEFAULT_RULES },
       discount: 0.5,
       pins: [],
       stressBy: {},

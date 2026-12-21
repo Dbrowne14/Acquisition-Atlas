@@ -1589,6 +1589,12 @@
   "rec": {},
   "notes": {},
   "hurdle": 14,
+  "rules": {
+    "proceedGap": 45,
+    "conditionalGap": 25,
+    "nearMiss": 80,
+    "attrMargin": 45
+  },
   "discount": 0.5,
   "pins": [
     "atlas",

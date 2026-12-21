@@ -59,7 +59,7 @@ describe("Acceptance checks (demo-data.json)", () => {
     expect(m1(r.inv)).toBe("£34.5m");
     expect(xx(r.head)).toBe("8.0x");
     expect(xx(r.synAdj)).toBe("6.2x");
-    expect(pc(r.yld)).toBe("15.1%");
+    expect(pc(r.yld)).toBe("14.8%"); // 5.2 ÷ (34.5 + 0.6 synergy ramp-up)
     expect(pc0(r.budUse)).toBe("69%");
   });
 
@@ -67,9 +67,9 @@ describe("Acceptance checks (demo-data.json)", () => {
     const d = stressFor("atlas", "down"),
       b = stressFor("atlas", "base"),
       u = stressFor("atlas", "up");
-    expect([pc(d.yld), m1(d.maxEV)]).toEqual(["9.5%", "£23.2m"]);
-    expect([pc(b.yld), m1(b.maxEV)]).toEqual(["15.1%", "£34.6m"]);
-    expect([pc(u.yld), m1(u.maxEV)]).toEqual(["16.6%", "£36.3m"]);
+    expect([pc(d.yld), m1(d.maxEV)]).toEqual(["9.4%", "£22.9m"]);
+    expect([pc(b.yld), m1(b.maxEV)]).toEqual(["14.8%", "£34.0m"]);
+    expect([pc(u.yld), m1(u.maxEV)]).toEqual(["16.2%", "£35.6m"]);
   });
 
   it("Halden signal: Base → Proceed, Downside → Defer", () => {
@@ -83,7 +83,7 @@ describe("Acceptance checks (demo-data.json)", () => {
     expect(pc(r.recPct)).toBe("62.8%");
     expect(m1(r.evK)).toBe("£18.0m");
     expect(m1(r.equity)).toBe("£19.0m");
-    expect(pc(r.yld)).toBe("17.1%");
+    expect(pc(r.yld)).toBe("16.5%");
     expect(pc0(r.budUse)).toBe("39%");
     expect(signalFor("nova")).toBe("Proceed subject to conditions");
   });
@@ -92,7 +92,7 @@ describe("Acceptance checks (demo-data.json)", () => {
     const r = sim("orion");
     expect(pc0(r.close)).toBe("35%");
     expect(pc(r.recPct)).toBe("60.5%");
-    expect(pc(r.yld)).toBe("16.4%");
+    expect(pc(r.yld)).toBe("16.0%");
     expect(r.equity).toBeNull();
   });
 
@@ -100,7 +100,7 @@ describe("Acceptance checks (demo-data.json)", () => {
     const r = sim("sirius");
     expect(pc0(r.close)).toBe("54%");
     expect(xx(r.head)).toBe("26.7x");
-    expect(pc(r.yld)).toBe("8.0%");
+    expect(pc(r.yld)).toBe("7.9%");
     expect(signalFor("sirius")).toBe("Defer");
   });
 
