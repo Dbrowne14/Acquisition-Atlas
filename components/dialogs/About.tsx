@@ -1,5 +1,5 @@
 "use client";
-import { BAND_TEXT } from "@/lib/model/constants";
+import { bandText } from "@/lib/calc/capability";
 import { useUI } from "@/lib/store/ui";
 import { useWorkspace } from "@/lib/store/workspace";
 import { Modal } from "@/components/ui/Dialog";
@@ -17,6 +17,8 @@ export const About = () => {
   const set = useUI((s) => s.set);
   const hurdle = useWorkspace((s) => s.ws.hurdle);
   const disc = useWorkspace((s) => s.ws.discount ?? 0.5);
+  const groupRev = useWorkspace((s) => s.ws.group.rev);
+  const bands = bandText(groupRev);
   const cycle = [
     ["Strategy and themes", "Records objectives and turns them into weighted capability gaps", "Corporate development, executive team"],
     ["Origination and screening", "Ranks targets by gap closed and price; opportunity matrix", "Corporate development"],
@@ -25,14 +27,14 @@ export const About = () => {
     ["Diligence and execution", "Outstanding diligence questions; hands over to the valuation model", "Deal team, advisers"],
   ];
   const settings = [
-    ["Revenue bands", BAND_TEXT, "What counts as scale differs by sector and group size."],
+    ["Revenue bands", bands.pcts + ". " + bands.amts, "Scored against the group's own revenue, so a capability is judged by how material it is to this business. The same bands work at any size."],
     ["70 / 30 evidence weighting", "Revenue 70%, gross margin 30%", "Margin shows quality of capability, not just volume."],
     ["Margin scoring", "Benchmark margin scores 3.3; 1.5× benchmark scores 5", "Benchmarks are sector-specific and should be agreed once."],
     ["Management adjustment", "−1.5 to +1.5 in 0.5 steps, with a required reason", "Captures what revenue misses, transparently."],
     ["Integration discount", disc.toFixed(1) + " points", "Reflects how much acquired capability survives integration."],
     ["Gap weighting", "Importance from objective priority (High 5, Medium 3, Low 1)", "Keeps the gap analysis tied to the agreed strategy."],
     ["Hurdle rate", hurdle + "% run-rate EBITDA yield", "Set by finance relative to the cost of capital."],
-    ["Stress defaults", "Downside: 50% synergies, 8% attrition, −10% EBITDA, +50% integration, +10% price", "Agree the downside once so every deal faces the same test."],
+    ["Stress defaults", "Downside: 50% synergies, 8% attrition, −10% EBITDA, +50% integration, +10% price", "Agree the downside once so every deal faces the same test. Each target keeps its own case; the hurdle is group-wide."],
   ];
   const next = [
     ["Shared workspace and roles", "Supabase or Postgres behind the WorkspaceRepository interface, SSO, roles and an audit log"],

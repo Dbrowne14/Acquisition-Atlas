@@ -1,6 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
+import { setCurrency } from "@/lib/calc/format";
 import { demoWorkspace } from "@/lib/data/demo";
 import type { Workspace } from "@/lib/model/types";
 import { repository } from "@/lib/repository/localStorage";
@@ -57,6 +58,13 @@ export const useWorkspace = create<WorkspaceState>()(
     },
   ),
 );
+
+// Keep the money formatters on the workspace's reporting currency. This listener is registered
+// before any component subscribes, so it runs before React re-renders with the new workspace.
+setCurrency(useWorkspace.getState().ws.group.currency);
+useWorkspace.subscribe((s, prev) => {
+  if (s.ws.group.currency !== prev.ws.group.currency) setCurrency(s.ws.group.currency);
+});
 
 let started = false;
 /** Hydrate from storage once on the client, and follow changes made in other tabs. */

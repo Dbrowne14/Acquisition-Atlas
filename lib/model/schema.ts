@@ -123,6 +123,7 @@ export const WorkspaceSchema = z.object({
   mode: z.enum(["demo", "custom"]).catch("custom"),
   group: z.object({
     name: str,
+    currency: z.enum(["GBP", "USD", "EUR"]).catch("GBP"),
     rev: nullableNum,
     ebitda: nullableNum,
     rec: nullableNum,
@@ -142,8 +143,9 @@ export const WorkspaceSchema = z.object({
   hurdle: num.catch(14),
   discount: num.catch(0.5),
   pins: strArr,
-  stress: StressSchema,
-  scen: z.enum(["down", "base", "up", "custom"]).catch("base"),
+  stressBy: z
+    .record(z.string(), z.object({ stress: StressSchema, scen: z.enum(["down", "base", "up", "custom"]).catch("custom") }))
+    .catch({}),
   baseline: z
     .object({
       locked: z.boolean().catch(false),
@@ -207,6 +209,12 @@ export const migrate = (input: unknown): unknown => {
         return { ...c, ...(d ? evidence : { basis: "judgement", why: "" }) };
       });
     } else ws.caps = ws.caps.map((c) => ({ basis: "judgement", why: "", ...c }));
+  }
+  // Stress used to be one setting shared by every target. It is now kept per target, so the old
+  // shared case is dropped and every target starts on the base case.
+  if (!ws.stressBy) {
+    const { stress: _s, scen: _c, ...rest } = ws;
+    ws = { ...rest, stressBy: {} };
   }
   return ws;
 };

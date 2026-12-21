@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import { gapOf } from "@/lib/calc/capability";
-import { div, m1, numOrNull, parseNum, pc, pc0, uid } from "@/lib/calc/format";
+import { div, m1, numOrNull, parseNum, pc, pc0, uid, unit } from "@/lib/calc/format";
 import { mix, recurringMix } from "@/lib/calc/simulate";
-import { OBJ_KINDS, PAL, PRIORITY_CYCLE, SECPAL } from "@/lib/model/constants";
-import type { Category, Objective, ObjKind, Workspace } from "@/lib/model/types";
+import { CURRENCIES, OBJ_KINDS, PAL, PRIORITY_CYCLE, SECPAL } from "@/lib/model/constants";
+import type { Category, Currency, Objective, ObjKind, Workspace } from "@/lib/model/types";
 import { isLocked, useActions, useCtx, useTab } from "@/lib/hooks/useApp";
 import { useUI } from "@/lib/store/ui";
 import { useWorkspace } from "@/lib/store/workspace";
@@ -180,8 +180,8 @@ const EditGroup = () => {
           <Field label="Group name">
             <input className="input" value={G.name} onChange={(e) => a.group({ name: e.target.value })} />
           </Field>
-          <NumInput label="Revenue (£m)" value={G.rev} onChange={(v) => a.group({ rev: v })} suffix="£m" />
-          <NumInput label="EBITDA (£m)" value={G.ebitda} onChange={(v) => a.group({ ebitda: v })} suffix={pc(div(ebitda, rev)) + " margin"} />
+          <NumInput label={`Revenue (${unit()})`} value={G.rev} onChange={(v) => a.group({ rev: v })} suffix={unit()} />
+          <NumInput label={`EBITDA (${unit()})`} value={G.ebitda} onChange={(v) => a.group({ ebitda: v })} suffix={pc(div(ebitda, rev)) + " margin"} />
           <NumInput label="Recurring revenue (%)" value={G.rec} onChange={(v) => a.group({ rec: v == null ? null : Math.max(0, Math.min(100, v)) })} suffix="%" />
           <Field label="Home market" hint={home && rev ? pc0((+home.v || 0) / rev) + " of revenue" : "Choose from your geographies"}>
             <select className="input" value={G.home || ""} onChange={(e) => a.group({ home: e.target.value || null })}>
@@ -193,7 +193,16 @@ const EditGroup = () => {
               ))}
             </select>
           </Field>
-          <NumInput label="Acquisition budget (£m)" value={G.budget} onChange={(v) => a.group({ budget: v })} suffix="£m" />
+          <NumInput label={`Acquisition budget (${unit()})`} value={G.budget} onChange={(v) => a.group({ budget: v })} suffix={unit()} />
+          <Field label="Reporting currency" hint="Every figure in this workspace uses it. Convert target figures before entering them.">
+            <select className="input" value={G.currency || "GBP"} onChange={(e) => a.group({ currency: e.target.value as Currency })}>
+              {CURRENCIES.map((c) => (
+                <option key={c.v} value={c.v}>
+                  {c.l}
+                </option>
+              ))}
+            </select>
+          </Field>
         </div>
         {ebitda != null && rev != null && ebitda > rev && <Note className="mt-3">EBITDA is higher than revenue. Check the figures.</Note>}
       </Panel>
@@ -232,7 +241,7 @@ const CategoryEditor = ({ k, title, pal }: { k: CatKey; title: string; pal: stri
       .map((x) => ({ name: x[0].trim(), v: parseNum(x[x.length - 1]).v }))
       .filter((x): x is { name: string; v: number } => x.v != null && x.v >= 0);
     if (!parsed.length) {
-      notify("Nothing to paste: expected rows of name and £m value");
+      notify(`Nothing to paste: expected rows of name and ${unit()} value`);
       return;
     }
     update((w) => {
@@ -251,7 +260,7 @@ const CategoryEditor = ({ k, title, pal }: { k: CatKey; title: string; pal: stri
   return (
     <Panel
       title={title}
-      note={"Editing · £m · total " + m1(alloc)}
+      note={`Editing · ${unit()} · total ` + m1(alloc)}
       actions={
         <button type="button" className="btn btn-sm" onClick={() => setPaste(paste == null ? "" : null)} aria-expanded={paste != null}>
           Paste from Excel
@@ -261,7 +270,7 @@ const CategoryEditor = ({ k, title, pal }: { k: CatKey; title: string; pal: stri
       {paste != null && (
         <div className="mb-3 rounded border border-line bg-surface p-3">
           <label className="block text-[11.5px] text-muted" htmlFor={`paste-${k}`}>
-            Paste two columns: name and £m. Matching names are updated; new ones are added.
+            Paste two columns: name and {unit()}. Matching names are updated; new ones are added.
           </label>
           <textarea id={`paste-${k}`} className="input num mt-1.5" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"Managed IT services\t30\nCloud infrastructure\t14"} />
           <div className="mt-2 flex gap-2">
@@ -283,7 +292,7 @@ const CategoryEditor = ({ k, title, pal }: { k: CatKey; title: string; pal: stri
               type="number"
               min={0}
               className="input num w-20"
-              aria-label={`${d.name} £m`}
+              aria-label={`${d.name} ${unit()}`}
               value={d.v ?? ""}
               onChange={(e) => {
                 const v = parseFloat(e.target.value);

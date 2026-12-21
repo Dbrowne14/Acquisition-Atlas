@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { closedList, closure, gapOf, targetCap } from "@/lib/calc/capability";
-import { div, fv, numOrNull, pc, pc0, xx } from "@/lib/calc/format";
+import { div, fv, numOrNull, pc, pc0, unit, xx } from "@/lib/calc/format";
 import { displayName } from "@/lib/calc/target";
 import { STATUSES, SUBSECTORS } from "@/lib/model/constants";
 import type { Target, TargetFin } from "@/lib/model/types";
@@ -50,9 +50,9 @@ export const QuickAdd = () => {
     go(sim ? "simulator" : "targets");
   };
   const nums: { l: string; k: keyof TargetFin; h: string }[] = [
-    { l: "Revenue (£m)", k: "rev", h: "Last full year" },
-    { l: "EBITDA (£m)", k: "ebitdaR", h: "As reported" },
-    { l: "Enterprise value (£m)", k: "ev", h: "Indicative price" },
+    { l: `Revenue (${unit()})`, k: "rev", h: "Last full year" },
+    { l: `EBITDA (${unit()})`, k: "ebitdaR", h: "As reported" },
+    { l: `Enterprise value (${unit()})`, k: "ev", h: "Indicative price" },
   ];
   const shown = err || vErr;
   return (

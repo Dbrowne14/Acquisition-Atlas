@@ -1,5 +1,5 @@
 "use client";
-import { indicativeSignal, objectiveScorecard, stressTest, type Signal } from "@/lib/calc/assessment";
+import { indicativeSignal, objectiveScorecard, stressTest, targetStress, type Signal } from "@/lib/calc/assessment";
 import { fmtDate, fmtHead, m1, pc, pc0, todayLong, xx } from "@/lib/calc/format";
 import { simulate, type Ctx } from "@/lib/calc/simulate";
 import { assumptionsFor, displayName, estimateCount, missingFor, shortName, tv } from "@/lib/calc/target";
@@ -10,7 +10,7 @@ import { useUI } from "@/lib/store/ui";
 import { useWorkspace } from "@/lib/store/workspace";
 import { Modal } from "@/components/ui/Dialog";
 import { TabBar } from "@/components/ui/TabBar";
-import { cx, cxColour, Note, OBJ_TONE, Panel, Val } from "@/components/ui/primitives";
+import { cx, cxColour, Note, OBJ_TONE, Panel, SliderField, Val } from "@/components/ui/primitives";
 
 const REC_COL: Record<string, [string, string]> = {
   Proceed: ["#0F766E", "#FFFFFF"],
@@ -32,7 +32,8 @@ export const assess = (ctx: Ctx, t: Target) => {
   const a = assumptionsFor(t, ws);
   const R = simulate(ctx, [t]);
   const rev = tv(t, "rev");
-  const ST = stressTest(a, rev, ws.stress, ws.hurdle);
+  const TS = targetStress(ws, t.id);
+  const ST = stressTest(a, rev, TS.stress, ws.hurdle);
   const est = estimateCount(t);
   const miss = missingFor(t);
   const { signal, why } = indicativeSignal(ST, R.close, ws.hurdle, est, miss);
@@ -57,7 +58,7 @@ export const assess = (ctx: Ctx, t: Target) => {
         "Management retention and incentive alignment after completion",
         ...miss.map((m) => "Obtain " + m + " (currently unknown)"),
       ];
-  return { a, R, ST, est, miss, signal, why, choice, override, notes, cases, integ, risks, dd, objs: objectiveScorecard(ctx, [t], R) };
+  return { a, R, ST, stress: TS.stress, scen: TS.scen, est, miss, signal, why, choice, override, notes, cases, integ, risks, dd, objs: objectiveScorecard(ctx, [t], R) };
 };
 
 const RecChip = ({ choice }: { choice: string }) => {
@@ -240,7 +241,7 @@ const Summary = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
       </div>
       <Panel title="Management recommendation" className="xl:sticky xl:top-4">
         <div className="rounded border border-line bg-surface p-3">
-          <div className="label">Indicative signal · {scenLabel(ws.scen)}</div>
+          <div className="label">Indicative signal · {scenLabel(A.scen)}</div>
           <div className="mt-1 text-[16px] font-semibold" style={{ color: signalFg(A.signal) }}>
             {A.signal}
           </div>
@@ -293,18 +294,19 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
   const set = useUI((s) => s.set);
   const { ST } = A;
   const h = ws.hurdle / 100;
-  const sx = ws.stress;
+  const sx = A.stress;
+  // Stress belongs to this target only, so changing it never moves another target's signal.
   const setStress = (k: keyof Stress, v: number) => {
-    act.update((w) => ({ ...w, stress: { ...w.stress, [k]: v }, scen: "custom" }));
+    act.update((w) => ({ ...w, stressBy: { ...w.stressBy, [t.id]: { stress: { ...targetStress(w, t.id).stress, [k]: v }, scen: "custom" } } }));
     set({ activeScen: null });
   };
-  const SS: { k: keyof Stress; label: string; min: number; max: number; step: number; fmt: (v: number) => string; note: string }[] = ST
+  const SS: { k: keyof Stress; label: string; range: [number, number]; limits: [number, number]; step: number; fmt: (v: number) => string; note: string }[] = ST
     ? [
-        { k: "syn", label: "Synergy realisation", min: 0, max: 150, step: 5, fmt: (v) => v + "% of plan", note: "Applies to cost and revenue synergies" },
-        { k: "attr", label: "Customer attrition (target revenue)", min: 0, max: 30, step: 1, fmt: (v) => v + "%", note: tv(t, "rev") == null ? "Needs target revenue to apply" : "Lost EBITDA at a 45% contribution margin: " + m1(ST.lostE) },
-        { k: "norm", label: "EBITDA normalisation adjustment", min: -30, max: 0, step: 1, fmt: (v) => v + "%", note: "Diligence finds lower EBITDA, but price stays on vendor figure" },
-        { k: "integ", label: "Integration cost overrun", min: 0, max: 100, step: 5, fmt: (v) => "+" + v + "%", note: "Integration costs " + m1(ST.integ) },
-        { k: "val", label: "Acquisition valuation change", min: -10, max: 30, step: 1, fmt: (v) => (v > 0 ? "+" : "") + v + "%", note: "Competitive auction or price chip · EV " + m1(ST.ev) },
+        { k: "syn", label: "Synergy realisation", range: [0, 150], limits: [0, 300], step: 5, fmt: (v) => v + "% of plan", note: "Applies to cost and revenue synergies" },
+        { k: "attr", label: "Customer attrition (target revenue)", range: [0, 30], limits: [0, 100], step: 1, fmt: (v) => v + "%", note: tv(t, "rev") == null ? "Needs target revenue to apply" : "Lost EBITDA at a 45% contribution margin: " + m1(ST.lostE) },
+        { k: "norm", label: "EBITDA normalisation adjustment", range: [-30, 0], limits: [-90, 50], step: 1, fmt: (v) => v + "%", note: "Diligence finds lower EBITDA, but price stays on vendor figure" },
+        { k: "integ", label: "Integration cost overrun", range: [0, 100], limits: [-50, 400], step: 5, fmt: (v) => (v >= 0 ? "+" : "") + v + "%", note: "Integration costs " + m1(ST.integ) },
+        { k: "val", label: "Acquisition valuation change", range: [-10, 30], limits: [-60, 150], step: 1, fmt: (v) => (v > 0 ? "+" : "") + v + "%", note: "Competitive auction or price chip · EV " + m1(ST.ev) },
       ]
     : [];
   const scale = ST ? Math.max(h, ST.yld || 0) * 1.35 || 1 : 1;
@@ -315,17 +317,17 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_1fr]">
         <Panel
           title="Stress assumptions"
-          note={scenLabel(ws.scen)}
+          note={scenLabel(A.scen) + " · " + shortName(t) + " only"}
           actions={
             <div className="inline-flex overflow-hidden rounded border border-line-2" role="group" aria-label="Preset cases">
               {CASES.map(([k, l], i) => (
                 <button
                   key={k}
                   type="button"
-                  aria-pressed={ws.scen === k}
-                  className={cx("px-3 py-1 text-[12px] font-medium", i && "border-l border-line-2", ws.scen === k ? "bg-navy text-white" : "bg-white")}
+                  aria-pressed={A.scen === k}
+                  className={cx("px-3 py-1 text-[12px] font-medium", i && "border-l border-line-2", A.scen === k ? "bg-navy text-white" : "bg-white")}
                   onClick={() => {
-                    act.patch({ scen: k, stress: { ...PRESETS[k] } });
+                    act.update((w) => ({ ...w, stressBy: { ...w.stressBy, [t.id]: { stress: { ...PRESETS[k] }, scen: k } } }));
                     set({ activeScen: null });
                   }}
                 >
@@ -336,20 +338,25 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
           }
         >
           <div className="space-y-4">
+            <p className="text-[11.5px] text-muted">
+              Stress settings apply to {displayName(t)} only. The hurdle rate below is group policy and applies to every target.
+            </p>
             {SS.map((x) => (
-              <div key={x.k}>
-                <div className="flex items-baseline justify-between">
-                  <label htmlFor={`st-${x.k}`} className="text-[12.5px] font-medium">
-                    {x.label}
-                  </label>
-                  <span className="num text-[12.5px]">{x.fmt(sx[x.k])}</span>
-                </div>
-                <input id={`st-${x.k}`} type="range" min={x.min} max={x.max} step={x.step} value={sx[x.k]} onChange={(e) => setStress(x.k, parseFloat(e.target.value))} />
-                <div className="text-[11px] text-muted">{x.note}</div>
-              </div>
+              <SliderField
+                key={x.k}
+                id={`st-${x.k}`}
+                label={x.label}
+                value={sx[x.k]}
+                range={x.range}
+                limits={x.limits}
+                step={x.step}
+                fmt={(v) => x.fmt(v ?? 0)}
+                note={x.note}
+                onChange={(v) => v != null && setStress(x.k, v)}
+              />
             ))}
             <label className="flex items-center gap-2 border-t border-line pt-3">
-              <span className="text-[12.5px] font-medium">Hurdle rate (run-rate EBITDA yield)</span>
+              <span className="text-[12.5px] font-medium">Hurdle rate (run-rate EBITDA yield) · all targets</span>
               <input
                 type="number"
                 className="input num !w-20"
@@ -421,7 +428,7 @@ const StressView = ({ ctx, t, A }: { ctx: Ctx; t: Target; A: A }) => {
             </thead>
             <tbody>
               {A.cases.map(({ k, l, r }) => (
-                <tr key={k} className={ws.scen === k ? "bg-tint-2" : ""}>
+                <tr key={k} className={A.scen === k ? "bg-tint-2" : ""}>
                   <td className="font-medium">{l}</td>
                   <td className={cx("num text-right", r && r.yld != null && r.yld >= h ? "text-teal" : "text-red-dk")}>{r ? pc(r.yld) : "—"}</td>
                   <td className="num text-right">{r ? m1(r.maxEV) : "—"}</td>
@@ -534,7 +541,9 @@ const Committee = ({ open, onClose, ctx, t, A }: { open: boolean; onClose: () =>
             <span className="inline-block rounded px-3 py-1.5 text-[12px] font-semibold" style={{ background: bg, color: fg }}>
               {A.choice}
             </span>
-            <div className="mt-1 text-[10.5px] text-muted">Indicative signal: {A.signal}</div>
+            <div className="mt-1 text-[10.5px] text-muted">
+              Indicative signal ({scenLabel(A.scen).toLowerCase()}): {A.signal}
+            </div>
             {t.demo && <div className="mt-1 text-[10px] font-semibold text-amber-dk">FICTIONAL DEMO DATA</div>}
           </div>
         </header>

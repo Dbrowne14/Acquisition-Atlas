@@ -1,17 +1,42 @@
 // Capability scoring, importance, gaps and post-deal capability levels.
-import { BANDS, PRIORITY_WEIGHT } from "@/lib/model/constants";
-import type { Capability, Objective, Target, Workspace } from "@/lib/model/types";
-import { clamp, nz, r05 } from "./format";
+import { BAND_SHARES, PRIORITY_WEIGHT, REFERENCE_REVENUE } from "@/lib/model/constants";
+import type { Capability, Group, Objective, Target, Workspace } from "@/lib/model/types";
+import { clamp, m1, nz, r05 } from "./format";
 
-/** Piecewise-linear revenue score through (0,0),(1,1),(3,2),(8,3),(15,4),(30,5). */
-export const revScore = (v: number | null | undefined): number => {
+/** Revenue the bands are measured against: group revenue, or the reference while it is unknown. */
+export const scoringBase = (groupRev: number | null | undefined) =>
+  groupRev != null && isFinite(groupRev) && groupRev > 0 ? groupRev : REFERENCE_REVENUE;
+
+/** The band thresholds in money for a given base, e.g. base 50 → [0, 1, 3, 8, 15, 30]. */
+export const bandAmounts = (base: number): [number, number][] => BAND_SHARES.map(([pct, sc]) => [(pct * base) / 100, sc]);
+
+/**
+ * Revenue score 0–5: piecewise linear through the bands, measured against `base` (group revenue).
+ * With the default base of 50 this is (0,0),(1,1),(3,2),(8,3),(15,4),(30,5).
+ */
+export const revScore = (v: number | null | undefined, base: number = REFERENCE_REVENUE): number => {
   if (v == null || v <= 0) return 0;
-  for (let i = 1; i < BANDS.length; i++) {
-    const a = BANDS[i - 1],
-      b = BANDS[i];
+  const B = bandAmounts(base);
+  for (let i = 1; i < B.length; i++) {
+    const a = B[i - 1],
+      b = B[i];
     if (v <= b[0]) return a[1] + ((v - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
   }
   return 5;
+};
+
+/** One-line explanation of the bands, with the money amounts for this group. */
+export const bandText = (groupRev: number | null | undefined) => {
+  const base = scoringBase(groupRev);
+  const pcts = BAND_SHARES.slice(1)
+    .map(([p, sc], i, all) => p + "%" + (i === all.length - 1 ? "+" : "") + " = " + sc)
+    .join(" · ");
+  const amts = bandAmounts(base)
+    .slice(1)
+    .map(([v, sc]) => m1(v) + " = " + sc)
+    .join(" · ");
+  const who = groupRev != null && groupRev > 0 ? "For this " + m1(base) + " group" : "Group revenue not set, so using a " + m1(base) + " reference";
+  return { pcts: "Share of group revenue: " + pcts, amts: who + ": " + amts };
 };
 
 export interface RevenueLine {
@@ -29,6 +54,8 @@ export interface CapEvidence {
   ov: number;
   lines: RevenueLine[];
   rev: number;
+  /** Revenue the bands were measured against (group revenue, or the reference). */
+  base: number;
   rs: number;
   gm: number | null;
   bench: number;
@@ -37,7 +64,7 @@ export interface CapEvidence {
   why: string;
 }
 
-type CatSource = Pick<Workspace, "segs" | "geos">;
+type CatSource = Pick<Workspace, "segs" | "geos"> & { group?: Pick<Group, "rev"> };
 
 export const linesOf = (c: Capability, ws: CatSource): RevenueLine[] => {
   const L: RevenueLine[] = [];
@@ -54,21 +81,23 @@ export const linesOf = (c: Capability, ws: CatSource): RevenueLine[] => {
 
 /** Group capability score with its full evidence breakdown. */
 export const capEvidence = (c: Capability, ws: CatSource): CapEvidence => {
+  const base = scoringBase(ws.group?.rev);
   if (c.basis !== "evidence") {
     const sc = r05(+c.cur || 0);
-    return { basis: "judgement", score: sc, raw: sc, anchor: 0, ov: 0, lines: [], rev: 0, rs: 0, gm: null, bench: 35, mOn: false, ms: null, why: c.why || "" };
+    return { basis: "judgement", score: sc, raw: sc, anchor: 0, ov: 0, lines: [], rev: 0, base, rs: 0, gm: null, bench: 35, mOn: false, ms: null, why: c.why || "" };
   }
   const lines = linesOf(c, ws);
   const rev = lines.reduce((a, l) => a + l.v, 0);
-  const rs = revScore(rev);
+  const rs = revScore(rev, base);
   const gm = nz(c.gm) ? null : +(c.gm as number);
   const bench = nz(c.bench) || +(c.bench as number) <= 0 ? 35 : +(c.bench as number);
-  const mOn = gm != null && rev >= 1;
+  // Margin only counts once the capability reaches the first band; below that it's too small to mean much.
+  const mOn = gm != null && rev >= bandAmounts(base)[1][0];
   const ms = mOn ? clamp((5 * (gm as number)) / (1.5 * bench), 0, 5) : null;
   const anchor = mOn ? 0.7 * rs + 0.3 * (ms as number) : rs;
   const ov = +(c.overlay || 0) || 0;
   const raw = clamp(anchor + ov, 0, 5);
-  return { basis: "evidence", lines, rev, rs, gm, bench, mOn, ms, anchor, ov, raw, score: r05(raw), why: c.why || "" };
+  return { basis: "evidence", lines, rev, base, rs, gm, bench, mOn, ms, anchor, ov, raw, score: r05(raw), why: c.why || "" };
 };
 
 /** Highest priority among capability objectives linked to this capability. */
@@ -93,7 +122,7 @@ export interface DerivedCap extends Capability {
   impSrc: Objective | null;
 }
 
-export const deriveCaps = (ws: Pick<Workspace, "caps" | "segs" | "geos" | "objs">): DerivedCap[] =>
+export const deriveCaps = (ws: Pick<Workspace, "caps" | "segs" | "geos" | "objs"> & { group?: Pick<Group, "rev"> }): DerivedCap[] =>
   ws.caps.map((c) => {
     const e = capEvidence(c, ws);
     const io = importanceFromObjectives(c, ws.objs);
@@ -129,12 +158,15 @@ export const closure = (list: CapHolder[], caps: DerivedCap[], disc: number): nu
 export const importanceLabel = (imp: number) =>
   imp >= 5 ? "Critical" : imp >= 4 ? "High" : imp >= 3 ? "Medium" : imp >= 2 ? "Low" : "Minimal";
 
-/** Revenue-only evidence suggestion for a target's score in an evidence-based capability. */
+/**
+ * Revenue-only evidence suggestion for a target's score in an evidence-based capability.
+ * Measured against the acquiring group's revenue: how much capability it would add to *us*.
+ */
 export const targetEvidenceSuggestion = (
   c: DerivedCap,
   t: Pick<Target, "segs" | "geos">,
 ): { rev: number; sug: number | null } => {
   if (c.ev.basis !== "evidence") return { rev: 0, sug: null };
   const rev = c.ev.lines.reduce((a, l) => a + (+(t[l.kind] || {})[l.id] || 0), 0);
-  return { rev, sug: rev > 0 ? r05(revScore(rev)) : null };
+  return { rev, sug: rev > 0 ? r05(revScore(rev, c.ev.base)) : null };
 };

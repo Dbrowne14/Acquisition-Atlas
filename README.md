@@ -50,7 +50,11 @@ Principles carried into the code:
 
 - **Unknown is never zero.** A figure is `{ v: number | null, s: 'c' | 'e' }`. Missing inputs make dependent outputs `null`, shown as "—" with a message naming what's missing.
 - **Capabilities are never summed.** After a deal each capability is `max(group, target − integration discount)`, so overlaps count once.
-- **Recurring % comes from combined £**, never averaged percentages.
+- **Recurring % comes from combined money**, never averaged percentages.
+- **Capabilities are scored on materiality, not absolute size.** Evidence-based scores measure a capability's revenue as a share of the group's revenue (2% = 1, 6% = 2, 16% = 3, 30% = 4, 60% = 5), so the same scale works for a £50m group and a £5bn one. At £50m the bands are £1m / £3m / £8m / £15m / £30m.
+- **Stress is per deal, the hurdle is policy.** Each target keeps its own stress case (`stressBy`), so stressing one deal never moves another's signal. The hurdle rate applies to every target.
+- **One reporting currency** (£, $ or €) per workspace; figures switch to "bn" from a billion. No FX conversion is applied.
+- **Every slider has a typed box.** Sliders cover the usual range for the target's size; typed values go beyond it, and clearing the box returns to the target profile figure.
 - `lib/calc` is framework-free, so the same functions can run on a server or feed an Excel export.
 
 ## The `WorkspaceRepository` swap point
@@ -69,11 +73,11 @@ interface WorkspaceRepository {
 
 Only `LocalStorageRepository` exists today. The Zustand store reaches persistence only through this interface (`lib/store/workspace.ts`), so a Supabase or Postgres implementation is a drop-in replacement: implement the five methods and export it as `repository`. The UI and calc layers don't change.
 
-Saved data is validated with Zod on load, and older prototype data is migrated: capability `basis` and `impAuto` are added, the strategy baseline is added, and "Project Atlas" is renamed to "Project Halden".
+Saved data is validated with Zod on load, and older prototype data is migrated: capability `basis` and `impAuto` are added, the strategy baseline is added, "Project Atlas" is renamed to "Project Halden", the old shared stress case is replaced by per-target stress (every target starts on base), and the currency defaults to GBP.
 
 ## Tests
 
-- `lib/calc/rules.test.ts`: every calculation rule (capability scoring, importance, gaps, post-deal levels, target figures, simulation, mix, scorecard, stress test, signal, completeness, formatting, CSV).
+- `lib/calc/rules.test.ts`: every calculation rule (capability scoring and scale invariance, importance, gaps, post-deal levels, target figures, simulation, mix, scorecard, stress test, per-target stress independence, signal, completeness, currency formatting, CSV, migration).
 - `lib/calc/acceptance.test.ts`: the acceptance figures from the demo data (for example, Halden closes 57% of the weighted gap at EV £32.0m, a 15.1% yield and **Proceed**).
 - `components/__tests__/screens.test.tsx`: server-renders every workspace tab and dialog with the demo data and checks that the acceptance figures appear in the UI.
 

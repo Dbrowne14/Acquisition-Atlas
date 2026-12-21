@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { autoMap, buildImport, importFields, parseCSV, templateCSV } from "@/lib/calc/csv";
-import { fv, m1, xx } from "@/lib/calc/format";
+import { fv, m1, unit, xx } from "@/lib/calc/format";
 import { displayName } from "@/lib/calc/target";
 import { useGo } from "@/lib/hooks/useApp";
 import { useUI } from "@/lib/store/ui";
@@ -122,7 +122,7 @@ const Inner = () => {
         <div className="space-y-4">
           <div className="rounded border border-line p-3">
             <div className="label">1 · Start from the template</div>
-            <p className="mt-1 text-[12px] text-muted">Includes one column per capability so you can score each target 0–5. Amounts in £m; blank cells stay unknown.</p>
+            <p className="mt-1 text-[12px] text-muted">Includes one column per capability so you can score each target 0–5. Amounts in {unit()}; blank cells stay unknown.</p>
             <a className="btn btn-sm mt-2" href={tplHref} download="acquisition-atlas-targets-template.csv">
               Download CSV template
             </a>

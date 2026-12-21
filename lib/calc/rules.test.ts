@@ -3,10 +3,10 @@ import { demoWorkspace } from "@/lib/data/demo";
 import { blankTarget, emptyWorkspace } from "@/lib/model/factory";
 import { parseWorkspace } from "@/lib/model/schema";
 import type { Capability, Target, Workspace } from "@/lib/model/types";
-import { indicativeSignal, ladderOf, objectiveScorecard, stressTest } from "./assessment";
-import { afterList, capEvidence, closedList, closure, deriveCaps, importanceFromObjectives, revScore } from "./capability";
+import { indicativeSignal, ladderOf, objectiveScorecard, stressTest, targetStress } from "./assessment";
+import { afterList, bandAmounts, capEvidence, closedList, closure, deriveCaps, importanceFromObjectives, revScore, targetEvidenceSuggestion } from "./capability";
 import { autoMap, buildImport, importFields, parseCSV, templateCSV } from "./csv";
-import { F, dm, dpt, m1, parseNum, pc, r05, xx } from "./format";
+import { F, dm, dpt, fmtHead, m1, parseNum, pc, r05, setCurrency, xx } from "./format";
 import { buildCtx, mix, recurringMix, simulate } from "./simulate";
 import { assumptionsFor, completeness, defaultAssumptions, estimateCount, missingFor, normE, targetEV, targetMult } from "./target";
 
@@ -31,6 +31,20 @@ describe("format", () => {
     expect(dpt(-0.015)).toBe("−1.5 pts");
     expect(dpt(0.0001)).toBe("±0.0 pts");
     expect(dm(-2.5)).toBe("−£2.5m");
+  });
+  it("follows the reporting currency and switches to bn from a billion", () => {
+    try {
+      setCurrency("USD");
+      expect(m1(32)).toBe("$32.0m");
+      expect(dm(-2.5)).toBe("−$2.5m");
+      setCurrency("EUR");
+      expect(m1(1250)).toBe("€1.25bn");
+      expect(fmtHead(-1500)).toBe("−€1.50bn");
+    } finally {
+      setCurrency("GBP");
+    }
+    expect(m1(999.9)).toBe("£999.9m");
+    expect(m1(999.96)).toBe("£1.00bn");
   });
   it("parses £, commas, % and m; blank is unknown", () => {
     expect(parseNum("£1,250.5m")).toEqual({ v: 1250.5 });
@@ -57,7 +71,36 @@ describe("capability score", () => {
     expect(revScore(100)).toBe(5);
     expect(revScore(null)).toBe(0);
   });
+  it("bands scale with group revenue: the same share of the group gets the same score", () => {
+    expect(bandAmounts(50)).toEqual([[0, 0], [1, 1], [3, 2], [8, 3], [15, 4], [30, 5]]);
+    expect(bandAmounts(500)).toEqual([[0, 0], [10, 1], [30, 2], [80, 3], [150, 4], [300, 5]]);
+    // £10m is 20% of a £50m group but only 2% of a £500m group.
+    expect(revScore(10, 50)).toBeCloseTo(3 + 2 / 7, 9);
+    expect(revScore(10, 500)).toBe(1);
+    // Scale invariance: 11% of the group scores 2.5 whatever the group's size.
+    expect(revScore(5.5, 50)).toBe(2.5);
+    expect(revScore(550, 5000)).toBe(2.5);
+  });
   const cats = { segs: [{ id: "a", name: "A", v: 0.5 }, { id: "b", name: "B", v: 8 }], geos: [{ id: "g", name: "G", v: 7 }] };
+  it("scores evidence against group revenue, using a £50m reference when it is unknown", () => {
+    const c = cap({ basis: "evidence", segs: ["b"], gm: null });
+    expect(capEvidence(c, cats).score).toBe(3);
+    expect(capEvidence(c, { ...cats, group: { rev: 50 } }).score).toBe(3);
+    expect(capEvidence(c, { ...cats, group: { rev: null } }).base).toBe(50);
+    // £8m in a £400m group is 2% → 1.
+    const big = capEvidence(c, { ...cats, group: { rev: 400 } });
+    expect(big.base).toBe(400);
+    expect(big.score).toBe(1);
+    // Margin only counts from the first band, which moves with the group: £8m clears it at £400m but not at £1bn.
+    const withMargin = cap({ basis: "evidence", segs: ["b"], gm: 35, bench: 35 });
+    expect(capEvidence(withMargin, { ...cats, group: { rev: 400 } }).mOn).toBe(true);
+    expect(capEvidence(withMargin, { ...cats, group: { rev: 1000 } }).mOn).toBe(false);
+  });
+  it("target evidence suggestions use the acquirer's scale", () => {
+    const ws = { caps: [cap({ id: "c", basis: "evidence", segs: ["b"], des: 5 })], segs: cats.segs, geos: cats.geos, objs: [], group: { rev: 500 } };
+    const [c] = deriveCaps(ws);
+    expect(targetEvidenceSuggestion(c, { segs: { b: 30 }, geos: {} }).sug).toBe(2);
+  });
   it("ignores margin when revenue is below £1m or margin unknown", () => {
     expect(capEvidence(cap({ basis: "evidence", segs: ["a"], gm: 50, bench: 35 }), cats).mOn).toBe(false);
     expect(capEvidence(cap({ basis: "evidence", segs: ["b"], gm: null, bench: 35 }), cats).anchor).toBe(3);
@@ -133,7 +176,7 @@ describe("target figures", () => {
 describe("simulation", () => {
   const base = (): Workspace => ({
     ...emptyWorkspace(),
-    group: { name: "G", rev: 100, ebitda: 20, rec: 50, budget: 40, home: "uk" },
+    group: { name: "G", currency: "GBP", rev: 100, ebitda: 20, rec: 50, budget: 40, home: "uk" },
     geos: [{ id: "uk", name: "UK", v: 90 }, { id: "fr", name: "France", v: 10 }],
   });
   const t = tgt({
@@ -256,6 +299,25 @@ describe("CSV import", () => {
   });
 });
 
+describe("per-target stress", () => {
+  it("a target with no stress case uses the base case", () => {
+    expect(targetStress(emptyWorkspace(), "anything")).toEqual({ stress: { syn: 100, attr: 0, norm: 0, integ: 0, val: 0 }, scen: "base" });
+  });
+  it("stressing one target never changes another target's signal", () => {
+    const ws = demoWorkspace();
+    const ctx = buildCtx(ws);
+    const signal = (w: Workspace, id: string) => {
+      const t = w.targets.find((x) => x.id === id)!;
+      const st = stressTest(assumptionsFor(t, w), t.fin.rev.v, targetStress(w, id).stress, w.hurdle);
+      return indicativeSignal(st, closure([t], ctx.caps, ctx.disc), w.hurdle, estimateCount(t), missingFor(t)).signal;
+    };
+    const before = signal(ws, "nova");
+    const stressed: Workspace = { ...ws, stressBy: { atlas: { stress: { syn: 50, attr: 8, norm: -10, integ: 50, val: 10 }, scen: "down" } } };
+    expect(signal(stressed, "atlas")).toBe("Defer");
+    expect(signal(stressed, "nova")).toBe(before);
+  });
+});
+
 describe("persistence schema and migration", () => {
   it("accepts the demo workspace unchanged", () => {
     expect(parseWorkspace(demoWorkspace())).toEqual(demoWorkspace());
@@ -275,5 +337,16 @@ describe("persistence schema and migration", () => {
     expect(ws.caps.find((c) => c.id === "cyber")!.basis).toBe("evidence");
     expect(ws.targets.find((t) => t.id === "atlas")!.codename).toBe("Project Halden");
     expect(simulate(buildCtx(ws), [ws.targets[0]]).close).toBeCloseTo(simulate(buildCtx(demoWorkspace()), [demoWorkspace().targets[0]]).close!, 9);
+  });
+  it("migrates the old shared stress case to per-target stress and defaults the currency to GBP", () => {
+    const old = demoWorkspace() as unknown as Record<string, unknown> & { group: Record<string, unknown> };
+    delete old.stressBy;
+    delete old.group.currency;
+    old.stress = { syn: 50, attr: 8, norm: -10, integ: 50, val: 10 };
+    old.scen = "down";
+    const ws = parseWorkspace(old)!;
+    expect(ws.stressBy).toEqual({});
+    expect(ws.group.currency).toBe("GBP");
+    expect("stress" in ws).toBe(false);
   });
 });

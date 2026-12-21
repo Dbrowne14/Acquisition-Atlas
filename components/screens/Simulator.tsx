@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { ladderOf, objectiveScorecard, stressTest } from "@/lib/calc/assessment";
+import { ladderOf, objectiveScorecard, stressTest, targetStress } from "@/lib/calc/assessment";
 import { afterOne, closedList, gapOf, targetCap } from "@/lib/calc/capability";
-import { div, dm, dpt, m1, pc, pc0, sub, uid, xx } from "@/lib/calc/format";
+import { div, dm, dpt, m1, pc, pc0, sub, uid, unit, xx } from "@/lib/calc/format";
 import { mixFor, recurringMix, simulate, type Ctx, type SimResult } from "@/lib/calc/simulate";
 import { assumptionsFor, dealV, defaultAssumptions, displayName, missingFor, normE, shortName, targetEV, targetMult, tv } from "@/lib/calc/target";
 import { PAL, SECPAL } from "@/lib/model/constants";
@@ -13,7 +13,7 @@ import { useWorkspace } from "@/lib/store/workspace";
 import { Drawer } from "@/components/ui/Dialog";
 import { Ladder } from "@/components/ui/Ladder";
 import { TabBar } from "@/components/ui/TabBar";
-import { BeforeAfter, cx, Note, OBJ_TONE, Panel, StackedBar, Val } from "@/components/ui/primitives";
+import { BeforeAfter, cx, Note, OBJ_TONE, Panel, SliderField, StackedBar, Val } from "@/components/ui/primitives";
 
 /** Colour for a change: positive is good unless `good` is false. */
 const dk = (v: number | null, good = true) =>
@@ -251,7 +251,7 @@ const Financials = ({ ctx, t, R }: { ctx: Ctx; t: Target; R: SimResult }) => {
     ["Revenue", m1(g.rev), tv(t, "rev") == null ? "Unknown" : m1(tv(t, "rev")), m1(R.revPF), dm(R.rs), m1(R.revPost)],
     ["EBITDA", m1(g.ebitda), tE == null ? "Unknown" : m1(tE), m1(R.eStand), dm(R.syn), m1(R.ePost), true],
     ["EBITDA margin", pc(R.m0), pc(div(tE, tv(t, "rev"))), pc(R.mPF), dpt(sub(R.mPost, R.mPF)), pc(R.mPost)],
-    ["Recurring revenue (£)", m1(R.rec0), tv(t, "rec") != null && tv(t, "rev") != null ? m1(R.tRec) : "Unknown", m1(R.recPF), "", m1(R.recPF)],
+    ["Recurring revenue (" + unit() + ")", m1(R.rec0), tv(t, "rec") != null && tv(t, "rev") != null ? m1(R.tRec) : "Unknown", m1(R.recPF), "", m1(R.recPF)],
     ["Recurring revenue (%)", pc(R.rec0P), tv(t, "rec") == null ? "Unknown" : (tv(t, "rec") as number).toFixed(1) + "%", pc(R.recPct), "", pc(R.recPct)],
     ["Year-1 EBITDA (phased synergies)", m1(g.ebitda), "", m1(R.eStand), dm(R.y1), m1(R.y1E)],
   ];
@@ -271,7 +271,7 @@ const Financials = ({ ctx, t, R }: { ctx: Ctx; t: Target; R: SimResult }) => {
   const bt = Math.max(bud || 0, R.inv || 0) || 1;
   return (
     <div className="space-y-4">
-      <Panel title="Pro forma P&L" note="£m · target figures normalised" bodyClass="p-0 overflow-x-auto">
+      <Panel title="Pro forma P&L" note={`${unit()} · target figures normalised`} bodyClass="p-0 overflow-x-auto">
         <table className="tbl min-w-[760px]">
           <thead>
             <tr>
@@ -393,7 +393,12 @@ const Scenarios = ({ ctx, t }: { ctx: Ctx; t: Target }) => {
     (["mult", "normE", "cs", "rs", "margin", "integ", "fee", "years"] as const).forEach((k) => ((keep as Record<string, unknown>)[k] = cur[k]));
     a.update((w) => ({
       ...w,
-      scenarios: w.scenarios.concat([{ id, tid: t.id, name: nm, assump: keep, stress: { ...w.stress }, scen: w.scen, hurdle: w.hurdle, stressLabel: scenarioLabel(w.scen), at: Date.now() }]),
+      scenarios: w.scenarios.concat([
+        (() => {
+          const ts = targetStress(w, t.id);
+          return { id, tid: t.id, name: nm, assump: keep, stress: { ...ts.stress }, scen: ts.scen, hurdle: w.hurdle, stressLabel: scenarioLabel(ts.scen), at: Date.now() };
+        })(),
+      ]),
     }));
     setName("");
     set({ activeScen: id });
@@ -401,7 +406,7 @@ const Scenarios = ({ ctx, t }: { ctx: Ctx; t: Target }) => {
   };
 
   const cols = [
-    { id: "cur", name: "Current (unsaved)", assump: cur, stress: ws.stress, hurdle: ws.hurdle },
+    { id: "cur", name: "Current (unsaved)", assump: cur, stress: targetStress(ws, t.id).stress, hurdle: ws.hurdle },
     ...scs.map((sc) => ({ id: sc.id, name: sc.name, assump: { ...defaultAssumptions(t), ...sc.assump } as DealAssumptions, stress: sc.stress, hurdle: sc.hurdle })),
   ].map((c) => ({ c, r: simulate(ctx, [t], { [t.id]: c.assump }), st: stressTest(c.assump, tv(t, "rev"), c.stress, c.hurdle) }));
   const rows: [string, (x: (typeof cols)[number]) => string][] = [
@@ -433,7 +438,7 @@ const Scenarios = ({ ctx, t }: { ctx: Ctx; t: Target }) => {
             Save current
           </button>
         </form>
-        <p className="mt-1.5 text-[11px] text-muted">Saves the current assumptions, stress test and hurdle.</p>
+        <p className="mt-1.5 text-[11px] text-muted">Saves this target&apos;s assumptions and stress case, and records the hurdle in use.</p>
         {!scs.length ? (
           <p className="mt-3 text-muted">No saved scenarios for this target yet.</p>
         ) : (
@@ -451,9 +456,10 @@ const Scenarios = ({ ctx, t }: { ctx: Ctx; t: Target }) => {
                       type="button"
                       className="btn btn-sm"
                       onClick={() => {
-                        a.update((w) => ({ ...w, assump: { ...w.assump, [t.id]: { ...sc.assump } }, stress: { ...sc.stress }, scen: sc.scen || "custom", hurdle: sc.hurdle }));
+                        // Restores this target's assumptions and stress case. The hurdle is group policy, so it is left alone.
+                        a.update((w) => ({ ...w, assump: { ...w.assump, [t.id]: { ...sc.assump } }, stressBy: { ...w.stressBy, [t.id]: { stress: { ...sc.stress }, scen: sc.scen || "custom" } } }));
                         set({ activeScen: sc.id });
-                        notify("Opened “" + sc.name + "”");
+                        notify("Opened “" + sc.name + "”" + (sc.hurdle !== ws.hurdle ? ". It was saved at a " + sc.hurdle + "% hurdle; the group hurdle is " + ws.hurdle + "%." : ""));
                       }}
                     >
                       Open
@@ -516,44 +522,102 @@ const AssumptionsDrawer = ({ ctx, t }: { ctx: Ctx; t: Target }) => {
   const { assumOpen, set } = useUI();
   const a = useActions();
   const A = assumptionsFor(t, ctx.ws);
-  const setA = (k: keyof DealAssumptions, v: number) => {
-    a.update((w) => ({ ...w, assump: { ...w.assump, [t.id]: { ...(w.assump[t.id] || {}), [k]: v } } }));
+  /** Set an override for this target. An empty box (null) removes it, going back to the profile figure. */
+  const setA = (k: keyof DealAssumptions, v: number | null) => {
+    a.update((w) => {
+      const cur = { ...(w.assump[t.id] || {}) } as Record<string, unknown>;
+      if (v == null) delete cur[k];
+      else cur[k] = v;
+      return { ...w, assump: { ...w.assump, [t.id]: cur as Partial<DealAssumptions> } };
+    });
     set({ activeScen: null });
   };
   const rptE = tv(t, "ebitdaR") ?? (normE(t) || 1);
+  const rev = tv(t, "rev") || 0;
   const d = (k: "cs" | "rs" | "integ") => dealV(t, k);
   const notAssessed = (v: number | null) => (v == null ? "Not assessed" : m1(v));
   const valOK = A.normE != null && A.normE > 0 && A.mult != null;
-  type SL = { h?: string; teal?: boolean; k: keyof DealAssumptions; label: string; min: number; max: number; step: number; fmt: (v: number | null) => string; note: string; show: boolean };
+  const fixedEV = A.mult == null && A.evFixed != null;
+  const profEV = targetEV(t) ?? A.evFixed ?? 0;
+  const BLANK = " Clear the box to use the target profile figure.";
+  type SL = {
+    h?: string;
+    teal?: boolean;
+    k: keyof DealAssumptions;
+    label: string;
+    range: [number, number];
+    limits: [number, number];
+    step: number;
+    fmt: (v: number | null) => string;
+    note: string;
+    show: boolean;
+    blankable?: boolean;
+  };
+  // Slider ranges scale with the target's size; the typed box takes anything within the limits.
   const SL: SL[] = [
-    { h: "Valuation", k: "mult", label: "Acquisition valuation multiple", min: 1, max: 40, step: 0.25, fmt: (v) => (v ?? 0).toFixed(2) + "x", note: targetMult(t) != null ? "From target profile: " + xx(targetMult(t)) + " → EV " + m1(targetEV(t)) : "", show: valOK },
+    { h: "Valuation", k: "mult", label: "Acquisition valuation multiple", range: [1, 40], limits: [0.1, 200], step: 0.25, fmt: (v) => (v ?? 0).toFixed(2) + "x", note: targetMult(t) != null ? "From target profile: " + xx(targetMult(t)) + " → EV " + m1(targetEV(t)) : "", show: valOK },
+    {
+      h: "Valuation",
+      k: "evFixed",
+      label: "Enterprise value",
+      range: [+(profEV * 0.5).toFixed(2), +Math.max(profEV * 1.5, profEV + 1).toFixed(2)],
+      limits: [0.01, Infinity],
+      step: 0.1,
+      fmt: m1,
+      note: "Entered EV, because EBITDA is zero, negative or unknown so no multiple applies." + BLANK,
+      show: fixedEV,
+      blankable: true,
+    },
     {
       k: "normE",
       label: "Target normalised EBITDA",
-      min: +(rptE * 0.5).toFixed(2),
-      max: +Math.max(rptE * 1.2, rptE + 0.5).toFixed(2),
+      range: [+(rptE * 0.5).toFixed(2), +Math.max(rptE * 1.2, rptE + 0.5).toFixed(2)],
+      limits: [0.01, Infinity],
       step: 0.05,
       fmt: m1,
-      note: "Reported " + m1(tv(t, "ebitdaR")) + (tv(t, "ebitdaN") != null ? " · normalised " + m1(tv(t, "ebitdaN")) : " · normalised unknown"),
+      note: "Reported " + m1(tv(t, "ebitdaR")) + (tv(t, "ebitdaN") != null ? " · normalised " + m1(tv(t, "ebitdaN")) : " · normalised unknown") + "." + BLANK,
       show: A.normE != null && rptE > 0,
+      blankable: true,
     },
-    { k: "fee", label: "Transaction fees", min: 0.5, max: 8, step: 0.25, fmt: (v) => (v ?? 0).toFixed(2) + "% of EV", note: "Advisory, legal, diligence and financing", show: true },
+    { k: "fee", label: "Transaction fees", range: [0.5, 8], limits: [0, 25], step: 0.25, fmt: (v) => (v ?? 0).toFixed(2) + "% of EV", note: "Advisory, legal, diligence and financing", show: true },
     {
       h: "Synergies · management assumptions",
       teal: true,
       k: "cs",
       label: "Annual cost synergies",
-      min: 0,
-      max: Math.max(2.5, Math.ceil((d("cs") || 0) * 2.5 * 2) / 2),
+      range: [0, Math.max(2.5, Math.ceil((d("cs") || 0) * 2.5 * 2) / 2, Math.ceil(rev * 0.15))],
+      limits: [0, Infinity],
       step: 0.05,
       fmt: notAssessed,
-      note: d("cs") != null ? "Target profile: " + m1(d("cs")) + (t.deal.cs.s === "e" ? " (estimate)" : "") : "Not yet assessed: move to set an assumption",
+      note: (d("cs") != null ? "Target profile: " + m1(d("cs")) + (t.deal.cs.s === "e" ? " (estimate)" : "") : "Not yet assessed: move the slider or type a figure") + ".",
       show: true,
+      blankable: true,
     },
-    { k: "rs", label: "Annual revenue synergies", min: 0, max: Math.max(4, Math.ceil((d("rs") || 0) * 2.5)), step: 0.1, fmt: notAssessed, note: d("rs") != null ? "Run-rate cross-sell revenue" : "Not yet assessed: move to set an assumption", show: true },
-    { k: "margin", label: "Incremental margin on revenue synergies", min: 0, max: 90, step: 5, fmt: (v) => v + "%", note: "Adds " + m1(((A.rs || 0) * A.margin) / 100) + " EBITDA at run-rate", show: true },
-    { k: "years", label: "Synergy realisation timing", min: 1, max: 4, step: 1, fmt: (v) => v + (v === 1 ? " year" : " years") + " to run-rate", note: "Year-1 realisation " + pc0(1 / A.years) + " of run-rate", show: true },
-    { h: "One-off costs", k: "integ", label: "Integration costs", min: 0, max: Math.max(4, Math.ceil((d("integ") || 0) * 2.5)), step: 0.1, fmt: notAssessed, note: d("integ") != null ? "Systems, restructuring, rebranding" : "Not yet assessed: move to set an assumption", show: true },
+    {
+      k: "rs",
+      label: "Annual revenue synergies",
+      range: [0, Math.max(4, Math.ceil((d("rs") || 0) * 2.5), Math.ceil(rev * 0.3))],
+      limits: [0, Infinity],
+      step: 0.1,
+      fmt: notAssessed,
+      note: d("rs") != null ? "Run-rate cross-sell revenue" : "Not yet assessed: move the slider or type a figure",
+      show: true,
+      blankable: true,
+    },
+    { k: "margin", label: "Incremental margin on revenue synergies", range: [0, 90], limits: [0, 100], step: 5, fmt: (v) => v + "%", note: "Adds " + m1(((A.rs || 0) * A.margin) / 100) + " EBITDA at run-rate", show: true },
+    { k: "years", label: "Synergy realisation timing", range: [1, 4], limits: [1, 10], step: 1, fmt: (v) => v + (v === 1 ? " year" : " years") + " to run-rate", note: "Year-1 realisation " + pc0(1 / A.years) + " of run-rate", show: true },
+    {
+      h: "One-off costs",
+      k: "integ",
+      label: "Integration costs",
+      range: [0, Math.max(4, Math.ceil((d("integ") || 0) * 2.5), Math.ceil(rev * 0.2))],
+      limits: [0, Infinity],
+      step: 0.1,
+      fmt: notAssessed,
+      note: d("integ") != null ? "Systems, restructuring, rebranding" : "Not yet assessed: move the slider or type a figure",
+      show: true,
+      blankable: true,
+    },
   ];
   return (
     <Drawer
@@ -583,30 +647,31 @@ const AssumptionsDrawer = ({ ctx, t }: { ctx: Ctx; t: Target }) => {
         </>
       }
     >
-      {!valOK && (
+      {!valOK && !fixedEV && (
         <div className="mb-4">
           <div className="label mb-1 !text-amber-dk">Valuation</div>
           <Note>Valuation inputs incomplete. Enter EV or a multiple and EBITDA in the target profile to unlock valuation sliders.</Note>
         </div>
       )}
+      <p className="mb-3 text-[11.5px] text-muted">Drag for a quick sense check, or type an exact figure in the box. Amounts in {unit()}.</p>
       <div className="space-y-4">
-        {SL.filter((x) => x.show).map((x) => {
-          const v = A[x.k] as number | null;
-          const id = `as-${x.k}`;
-          return (
-            <div key={x.k}>
-              {x.h && <div className={cx("label mt-2 mb-2", x.teal && "!text-teal")}>{x.h}</div>}
-              <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor={id} className="text-[12.5px] font-medium">
-                  {x.label}
-                </label>
-                <span className={cx("num text-[12.5px]", v == null ? "text-amber-dk" : "text-ink")}>{x.fmt(v)}</span>
-              </div>
-              <input id={id} type="range" min={x.min} max={x.max} step={x.step} value={v ?? 0} onChange={(e) => setA(x.k, parseFloat(e.target.value))} />
-              <div className="text-[11px] text-muted">{x.note}</div>
-            </div>
-          );
-        })}
+        {SL.filter((x) => x.show).map((x) => (
+          <div key={x.k}>
+            {x.h && <div className={cx("label mt-2 mb-2", x.teal && "!text-teal")}>{x.h}</div>}
+            <SliderField
+              id={`as-${x.k}`}
+              label={x.label}
+              value={A[x.k] as number | null}
+              range={x.range}
+              limits={x.limits}
+              step={x.step}
+              fmt={x.fmt}
+              note={x.note}
+              blankable={x.blankable}
+              onChange={(v) => setA(x.k, v)}
+            />
+          </div>
+        ))}
       </div>
     </Drawer>
   );

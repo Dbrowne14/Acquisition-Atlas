@@ -1,4 +1,10 @@
-import type { Complexity, ObjKind, Priority, Stress } from "./types";
+import type { Complexity, Currency, ObjKind, Priority, Stress } from "./types";
+
+export const CURRENCIES: { v: Currency; l: string }[] = [
+  { v: "GBP", l: "£ Pound sterling" },
+  { v: "USD", l: "$ US dollar" },
+  { v: "EUR", l: "€ Euro" },
+];
 
 export const STORAGE_KEY = "acquisition-atlas-workspace-v2";
 
@@ -31,15 +37,21 @@ export const OBJ_KINDS: { v: ObjKind; l: string }[] = [
 export const PRIORITY_WEIGHT: Record<Priority, number> = { High: 5, Medium: 3, Low: 1 };
 export const PRIORITY_CYCLE: Record<Priority, Priority> = { High: "Medium", Medium: "Low", Low: "High" };
 
-export const BANDS: [number, number][] = [
+/**
+ * Revenue score bands as a share of the acquiring group's revenue: [% of group revenue, score].
+ * A capability is scored by how material it is to *this* group, so the same scale works for a
+ * £50m group and a £5bn one. At £50m these give £1m = 1, £3m = 2, £8m = 3, £15m = 4, £30m = 5.
+ */
+export const BAND_SHARES: [number, number][] = [
   [0, 0],
-  [1, 1],
-  [3, 2],
-  [8, 3],
-  [15, 4],
-  [30, 5],
+  [2, 1],
+  [6, 2],
+  [16, 3],
+  [30, 4],
+  [60, 5],
 ];
-export const BAND_TEXT = "£1m = 1 · £3m = 2 · £8m = 3 · £15m = 4 · £30m+ = 5";
+/** Group revenue (in millions) assumed while the real figure is unknown. */
+export const REFERENCE_REVENUE = 50;
 
 export const PRESETS: Record<"down" | "base" | "up", Stress> = {
   down: { syn: 50, attr: 8, norm: -10, integ: 50, val: 10 },

@@ -1,7 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { closure, gapOf, targetCap, targetEvidenceSuggestion } from "@/lib/calc/capability";
-import { fv, m1, numOrNull, pc0, uid, xx } from "@/lib/calc/format";
+import { fv, m1, numOrNull, pc0, uid, unit, xx } from "@/lib/calc/format";
 import { simulate } from "@/lib/calc/simulate";
 import { completeness, defaultAssumptions, displayName, estimateCount, missingFor } from "@/lib/calc/target";
 import { COMPLEXITY, MODELS, OWNERSHIP, PAL, SECPAL, STATUSES, SUBSECTORS } from "@/lib/model/constants";
@@ -135,7 +135,7 @@ const Form = () => {
               <input
                 type="number"
                 className="input num !h-7 w-20"
-                aria-label={`${d.name} £m`}
+                aria-label={`${d.name} ${unit()}`}
                 value={dr[field]?.[d.id] ?? ""}
                 onChange={(e) => {
                   const n = parseFloat(e.target.value);
@@ -203,12 +203,12 @@ const Form = () => {
     body = (
       <>
         <Head label="Headline financials" hint="Mark each figure as confirmed (e.g. audited accounts) or an estimate (e.g. broker guidance). Leave blank when unknown." />
-        {num("Revenue", "fin", "rev", "£m", "Last full year", (v) => (v != null && v <= 0 ? "Revenue must be above zero" : ""))}
+        {num("Revenue", "fin", "rev", unit(), "Last full year", (v) => (v != null && v <= 0 ? "Revenue must be above zero" : ""))}
         {num("Revenue growth", "fin", "growth", "%", "Year on year")}
-        {num("Reported EBITDA", "fin", "ebitdaR", "£m", "As reported", ebChk)}
-        {num("Normalised EBITDA", "fin", "ebitdaN", "£m", "After one-offs and adjustments. If blank, reported EBITDA is used", ebChk)}
+        {num("Reported EBITDA", "fin", "ebitdaR", unit(), "As reported", ebChk)}
+        {num("Normalised EBITDA", "fin", "ebitdaN", unit(), "After one-offs and adjustments. If blank, reported EBITDA is used", ebChk)}
         {num("Recurring revenue", "fin", "rec", "%", "Share of revenue under contract", pct)}
-        {num("Net debt / (net cash)", "fin", "netDebt", "£m", "Negative for net cash. Needed for equity price")}
+        {num("Net debt / (net cash)", "fin", "netDebt", unit(), "Negative for net cash. Needed for equity price")}
         <Head label="Valuation" hint="Enter either an enterprise value or an EV/EBITDA multiple." />
         <div className="col-span-full">
           <div className="inline-flex overflow-hidden rounded border border-line-2" role="group" aria-label="Valuation basis">
@@ -229,11 +229,11 @@ const Form = () => {
         </div>
         {dr.valBasis === "mult"
           ? num("EV / EBITDA multiple", "fin", "mult", "x", "EV is derived from the multiple × normalised EBITDA", (v) => (v != null && v <= 0 ? "Must be above zero" : ""))
-          : num("Indicative enterprise value", "fin", "ev", "£m", "", pos)}
+          : num("Indicative enterprise value", "fin", "ev", unit(), "", pos)}
         <Info label="Implied">
           EV {m1(e)} · EV/EBITDA {xx(e != null && ne != null && ne > 0 ? e / ne : null)} · equity price {e != null && nd != null ? m1(e - nd) : "needs EV and net debt"}
         </Info>
-        <Head label="Revenue breakdown" hint="Optional. Amounts in £m. Any revenue not allocated is shown as “Unallocated”, not dropped." />
+        <Head label="Revenue breakdown" hint={`Optional. Amounts in ${unit()}. Any revenue not allocated is shown as “Unallocated”, not dropped.`} />
         {alloc("By business segment", "segs", PAL)}
         {alloc("By geography", "geos", PAL)}
       </>
@@ -316,7 +316,7 @@ const Form = () => {
         <Info label="Strategic gaps addressed">{gapsA.length ? gapsA.join(", ") : "None yet"}</Info>
         <Info label="Capability overlap with the group">{ovA.length ? ovA.join(", ") : "None"}</Info>
         <Head label="Market and IP" />
-        {alloc("Customer segments served · £m", "secs", SECPAL)}
+        {alloc(`Customer segments served · ${unit()}`, "secs", SECPAL)}
         <div />
         {area("Customer segments (notes)", "customers", "Who the target sells to")}
         {area("Geographic expansion opportunities", "expansion", "New markets this would open for the group")}
@@ -328,10 +328,10 @@ const Form = () => {
     body = (
       <>
         <Head label="Synergy assumptions" hint="Unknown synergies are shown as “not assessed” in simulations rather than silently set to zero." />
-        {num("Potential cost synergies", "deal", "cs", "£m / yr", "Run-rate", pos)}
-        {num("Potential revenue synergies", "deal", "rs", "£m / yr", "Run-rate cross-sell", pos)}
+        {num("Potential cost synergies", "deal", "cs", `${unit()} / yr`, "Run-rate", pos)}
+        {num("Potential revenue synergies", "deal", "rs", `${unit()} / yr`, "Run-rate cross-sell", pos)}
         {num("Incremental margin on revenue synergies", "deal", "margin", "%", "EBITDA conversion", pct)}
-        {num("Integration costs", "deal", "integ", "£m", "One-off", pos)}
+        {num("Integration costs", "deal", "integ", unit(), "One-off", pos)}
         {num("Transaction fees", "deal", "fee", "% of EV", "Advisory, legal, diligence", (v) => (v != null && (v < 0 || v > 20) ? "Expected between 0 and 20%" : ""))}
         {sel("Integration complexity", "cx", COMPLEXITY)}
         <Head label="Thesis and risks" />

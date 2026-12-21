@@ -341,7 +341,7 @@ const Matrix = ({ ctx, passes }: { ctx: Ctx; passes: (x: Target) => boolean }) =
             ))}
             {[0.25, 0.5, 0.75].map((f) => (
               <span key={f} className="num absolute -bottom-5 -translate-x-1/2 text-[10px] text-muted" style={{ left: `${f * 100}%` }}>
-                £{Math.round(evMax * f)}m
+                {m1(Math.round(evMax * f))}
               </span>
             ))}
             {plotted.map((x) => {

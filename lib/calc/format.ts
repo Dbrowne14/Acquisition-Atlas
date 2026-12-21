@@ -1,5 +1,5 @@
 // Formatting and small numeric helpers. Pure, framework-free.
-import type { Fig, Status } from "@/lib/model/types";
+import type { Currency, Fig, Status } from "@/lib/model/types";
 
 const MINUS = "−";
 
@@ -30,9 +30,23 @@ export const r05 = (v: number) => Math.round(clamp(v, 0, 5) * 2) / 2;
 
 const ok = (v: number | null | undefined): v is number => v != null && isFinite(v);
 
-/** £ with 1 decimal and "m". */
-export const m1 = (v: number | null | undefined) =>
-  !ok(v) ? "—" : (v < 0 ? MINUS + "£" : "£") + Math.abs(v).toFixed(1) + "m";
+export const CURRENCY_SYMBOL: Record<Currency, string> = { GBP: "£", USD: "$", EUR: "€" };
+
+// The workspace has one reporting currency. The store calls setCurrency whenever the workspace
+// changes, so every formatter below picks it up without threading it through each call.
+// The app renders on the client only, so this one value is never shared between users.
+let SYM = "£";
+export const setCurrency = (c: Currency | null | undefined) => {
+  SYM = CURRENCY_SYMBOL[c || "GBP"] || "£";
+};
+/** Money unit for labels and inputs, e.g. "£m". */
+export const unit = () => SYM + "m";
+
+/** Absolute amount in millions: "£12.3m", or "£1.25bn" from a billion up. */
+const money = (a: number) => (a >= 999.95 ? SYM + (a / 1000).toFixed(2) + "bn" : SYM + a.toFixed(1) + "m");
+
+/** Money with 1 decimal: "£12.3m", "−£0.4m", "$2.15bn". */
+export const m1 = (v: number | null | undefined) => (!ok(v) ? "—" : (v < 0 ? MINUS : "") + money(Math.abs(v)));
 
 /** Percentage (input is a ratio) with 1 decimal. */
 export const pc = (v: number | null | undefined) => {
@@ -51,9 +65,8 @@ export const pc0 = (v: number | null | undefined) => {
 /** Multiple with 1 decimal and "x". */
 export const xx = (v: number | null | undefined) => (!ok(v) ? "n/m" : v.toFixed(1) + "x");
 
-/** Change in £m, always signed. */
-export const dm = (v: number | null | undefined) =>
-  !ok(v) ? "" : (v >= 0 ? "+" : MINUS) + "£" + Math.abs(v).toFixed(1) + "m";
+/** Change in money, always signed. */
+export const dm = (v: number | null | undefined) => (!ok(v) ? "" : (v >= 0 ? "+" : MINUS) + money(Math.abs(v)));
 
 /** Change in percentage points (input is a ratio difference). */
 export const dpt = (v: number | null | undefined) =>
@@ -61,8 +74,8 @@ export const dpt = (v: number | null | undefined) =>
 
 export const f2 = (v: number | null | undefined) => (!ok(v) ? "—" : v.toFixed(2));
 
-/** Signed £m used for headroom. */
-export const fmtHead = (v: number) => (v >= 0 ? "+" : MINUS) + "£" + Math.abs(v).toFixed(1) + "m";
+/** Signed money used for headroom. */
+export const fmtHead = (v: number) => (v >= 0 ? "+" : MINUS) + money(Math.abs(v));
 
 export const fmtDate = (ts: number) =>
   new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

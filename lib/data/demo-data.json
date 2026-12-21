@@ -3,6 +3,7 @@
   "mode": "demo",
   "group": {
     "name": "Meridian Technology Group",
+    "currency": "GBP",
     "rev": 50,
     "ebitda": 10,
     "rec": 60,
@@ -1594,14 +1595,7 @@
     "nova",
     "orion"
   ],
-  "stress": {
-    "syn": 100,
-    "attr": 0,
-    "norm": 0,
-    "integ": 0,
-    "val": 0
-  },
-  "scen": "base",
+  "stressBy": {},
   "baseline": {
     "locked": true,
     "at": "2 December 2026"

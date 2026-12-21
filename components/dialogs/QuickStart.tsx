@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { numOrNull, todayLong, uid } from "@/lib/calc/format";
-import { PRESETS, PRIORITY_CYCLE, TEMPLATES, type TemplateKey } from "@/lib/model/constants";
-import type { ObjKind, Priority, Workspace } from "@/lib/model/types";
+import { CURRENCY_SYMBOL, numOrNull, todayLong, uid } from "@/lib/calc/format";
+import { CURRENCIES, PRIORITY_CYCLE, TEMPLATES, type TemplateKey } from "@/lib/model/constants";
+import type { Currency, ObjKind, Priority, Workspace } from "@/lib/model/types";
 import { useGo } from "@/lib/hooks/useApp";
 import { useUI } from "@/lib/store/ui";
 import { useWorkspace } from "@/lib/store/workspace";
@@ -28,6 +28,7 @@ interface QObj {
 interface Q {
   step: number;
   name: string;
+  currency: Currency;
   rev: number | null;
   ebitda: number | null;
   rec: number | null;
@@ -52,7 +53,7 @@ const Inner = () => {
   const ws = useWorkspace((s) => s.ws);
   const replace = useWorkspace((s) => s.replace);
   const go = useGo();
-  const [Q, setQ] = useState<Q>({ step: 0, name: "", rev: null, ebitda: null, rec: null, budget: null, home: "United Kingdom", tpl: "tech", caps: tplCaps("tech"), objs: [], err: "" });
+  const [Q, setQ] = useState<Q>({ step: 0, name: "", currency: "GBP", rev: null, ebitda: null, rec: null, budget: null, home: "United Kingdom", tpl: "tech", caps: tplCaps("tech"), objs: [], err: "" });
   const upd = (p: Partial<Q> | ((q: Q) => Partial<Q>)) => setQ((q) => ({ ...q, err: "", ...(typeof p === "function" ? p(q) : p) }));
   const close = () => set({ quickStart: false });
 
@@ -89,7 +90,7 @@ const Inner = () => {
     const w: Workspace = {
       v: 2,
       mode: "custom",
-      group: { name: Q.name.trim(), rev: Q.rev, ebitda: Q.ebitda, rec: Q.rec, budget: Q.budget, home: hasHome ? homeId : null },
+      group: { name: Q.name.trim(), currency: Q.currency, rev: Q.rev, ebitda: Q.ebitda, rec: Q.rec, budget: Q.budget, home: hasHome ? homeId : null },
       caps: cs.map((c) => {
         const cur = c.cur ?? 0;
         return { id: ids[c.k], name: c.name.trim(), cur, des: c.des == null ? Math.min(5, cur + 1) : c.des, imp: 3, impAuto: true, basis: "judgement", why: "Initial management view (Quick start)", bench: c.bench || 35, segs: [], geos: [], gm: null, overlay: 0 };
@@ -108,8 +109,7 @@ const Inner = () => {
       hurdle: 14,
       discount: 0.5,
       pins: [],
-      stress: { ...PRESETS.base },
-      scen: "base",
+      stressBy: {},
       baseline: { locked: false, at: null, draft: todayLong() },
     };
     replace(w, "“" + w.group.name + "” set up. Next: add your first target.", true);
@@ -130,6 +130,7 @@ const Inner = () => {
   const unscored = Q.caps.filter((c) => c.name.trim() && c.cur == null).length;
   const replaces = ws.targets.length || ws.caps.length ? "Finishing replaces the current workspace (" + ws.targets.length + " targets). You can undo straight after." : "";
 
+  const qu = CURRENCY_SYMBOL[Q.currency] + "m";
   const num = (l: string, k: "rev" | "ebitda" | "rec" | "budget", req = false) => (
     <Field label={l + (req ? " *" : "")}>
       <input type="number" inputMode="decimal" className="input num" value={Q[k] ?? ""} onChange={(e) => upd({ [k]: numOrNull(e.target.value) })} aria-required={req} />
@@ -179,11 +180,20 @@ const Inner = () => {
             <Field label="Group name *" className="md:col-span-3">
               <input className="input" autoFocus value={Q.name} onChange={(e) => upd({ name: e.target.value })} aria-required />
             </Field>
-            {num("Revenue (£m)", "rev", true)}
-            {num("EBITDA (£m)", "ebitda", true)}
+            <Field label="Reporting currency">
+              <select className="input" value={Q.currency} onChange={(e) => upd({ currency: e.target.value as Currency })}>
+                {CURRENCIES.map((c) => (
+                  <option key={c.v} value={c.v}>
+                    {c.l}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {num(`Revenue (${qu})`, "rev", true)}
+            {num(`EBITDA (${qu})`, "ebitda", true)}
             {num("Recurring revenue (%)", "rec")}
-            {num("Acquisition budget (£m)", "budget")}
-            <Field label="Home market" className="md:col-span-2">
+            {num(`Acquisition budget (${qu})`, "budget")}
+            <Field label="Home market">
               <input className="input" value={Q.home} onChange={(e) => upd({ home: e.target.value })} />
             </Field>
           </div>

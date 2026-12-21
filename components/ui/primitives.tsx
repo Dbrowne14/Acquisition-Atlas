@@ -1,7 +1,7 @@
 "use client";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Fig } from "@/lib/model/types";
-import { fv } from "@/lib/calc/format";
+import { fv, m1, parseNum } from "@/lib/calc/format";
 import type { MixRow } from "@/lib/calc/simulate";
 
 export const cx = (...c: (string | number | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -92,7 +92,7 @@ export const Legend = ({ rows, mode = "single" }: { rows: MixRow[]; mode?: "sing
         <span className={cx("flex-1 truncate", r.un && "text-muted")}>{r.name}</span>
         {mode === "single" ? (
           <>
-            <span className="num text-muted">£{r.bv.toFixed(1)}m</span>
+            <span className="num text-muted">{m1(r.bv)}</span>
             <span className="num w-10 text-right">{Math.round(r.bP * 100)}%</span>
           </>
         ) : (
@@ -215,3 +215,103 @@ export const OBJ_TONE: Record<string, string> = {
 };
 
 export const cxColour = (c: string | undefined) => (/High/.test(c || "") ? "#8A4B0F" : c === "Medium" ? "#3E5C7C" : "#0F766E");
+
+const shown = (v: number | null) => (v == null ? "" : String(+v.toFixed(2)));
+
+/**
+ * Typed number entry that accepts "2.5", "£2.5m" or "12%". It updates as you type, clamps to
+ * min/max, and tidies itself when you leave the box. An empty box means "no value" only when
+ * `blankable`; otherwise the last valid value is kept.
+ */
+export const NumberBox = ({
+  value,
+  onChange,
+  label,
+  min = -Infinity,
+  max = Infinity,
+  blankable,
+  integer,
+}: {
+  value: number | null;
+  onChange: (v: number | null) => void;
+  label: string;
+  min?: number;
+  max?: number;
+  blankable?: boolean;
+  integer?: boolean;
+}) => {
+  const [text, setText] = useState(shown(value));
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (!focused) setText(shown(value));
+  }, [value, focused]);
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      aria-label={label}
+      className="input num !h-7 !w-[78px] shrink-0 !px-2 text-right"
+      value={text}
+      placeholder={blankable ? "—" : ""}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      onChange={(e) => {
+        setText(e.target.value);
+        const p = parseNum(e.target.value);
+        if (p.bad) return;
+        if (p.v == null) return blankable ? onChange(null) : undefined;
+        const v = Math.min(max, Math.max(min, integer ? Math.round(p.v) : p.v));
+        onChange(v);
+      }}
+    />
+  );
+};
+
+/**
+ * A slider with a typed box beside it. The slider covers the usual range; the box takes any value
+ * within min/max, and the slider stretches to include it, so nothing is capped by the slider.
+ */
+export const SliderField = ({
+  id,
+  label,
+  value,
+  range,
+  limits = [-Infinity, Infinity],
+  step,
+  fmt,
+  note,
+  onChange,
+  blankable,
+}: {
+  id: string;
+  label: string;
+  value: number | null;
+  /** Usual slider range */
+  range: [number, number];
+  /** Hard limits for typed values */
+  limits?: [number, number];
+  step: number;
+  fmt: (v: number | null) => string;
+  note?: ReactNode;
+  onChange: (v: number | null) => void;
+  blankable?: boolean;
+}) => {
+  const lo = value != null ? Math.min(range[0], value) : range[0];
+  const hi = value != null ? Math.max(range[1], value) : range[1];
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={id} className="text-[12.5px] font-medium">
+          {label}
+        </label>
+        <span className={cx("num text-[12.5px]", value == null ? "text-amber-dk" : "text-ink")}>{fmt(value)}</span>
+      </div>
+      <div className="mt-0.5 flex items-center gap-2.5">
+        <input id={id} type="range" className="min-w-0 flex-1" min={lo} max={hi} step={step} value={value ?? lo} onChange={(e) => onChange(parseFloat(e.target.value))} />
+        <NumberBox value={value} onChange={onChange} label={label + ": type a value"} min={limits[0]} max={limits[1]} blankable={blankable} integer={step >= 1 && Number.isInteger(step)} />
+      </div>
+      {note && <div className="text-[11px] text-muted">{note}</div>}
+    </div>
+  );
+};

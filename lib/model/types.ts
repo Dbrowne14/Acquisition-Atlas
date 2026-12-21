@@ -132,13 +132,23 @@ export interface Scenario {
   at: number;
 }
 
+export type Currency = "GBP" | "USD" | "EUR";
+
 export interface Group {
   name: string;
+  /** Reporting currency for every figure in the workspace. No FX conversion is applied. */
+  currency: Currency;
   rev: number | null;
   ebitda: number | null;
   rec: number | null;
   budget: number | null;
   home: string | null;
+}
+
+/** A target's stress case. Each target is stressed on its own; the hurdle rate is group policy. */
+export interface TargetStress {
+  stress: Stress;
+  scen: ScenKey;
 }
 
 export interface Baseline {
@@ -165,7 +175,7 @@ export interface Workspace {
   hurdle: number;
   discount: number;
   pins: string[];
-  stress: Stress;
-  scen: ScenKey;
+  /** Stress case per target id. A target with no entry uses the base case. */
+  stressBy: Record<string, TargetStress>;
   baseline: Baseline;
 }

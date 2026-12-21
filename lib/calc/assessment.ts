@@ -1,6 +1,6 @@
 // Objective scorecard, capability ladder, stress test and indicative signal.
 import { PRESETS } from "@/lib/model/constants";
-import type { DealAssumptions, Stress, Target } from "@/lib/model/types";
+import type { DealAssumptions, Stress, Target, TargetStress, Workspace } from "@/lib/model/types";
 import { afterList, closedList, gapOf, targetCap } from "./capability";
 import { div, pc } from "./format";
 import type { Ctx, SimResult } from "./simulate";
@@ -130,6 +130,10 @@ export const ladderOf = (ctx: Ctx, list: Target[]): LadderRow[] =>
       nums: (af > cu ? cu.toFixed(1) + " → " + af.toFixed(1) : cu.toFixed(1)) + " · desired " + de.toFixed(1),
     };
   });
+
+/** A target's own stress case; targets that were never stressed use the base case. */
+export const targetStress = (ws: Pick<Workspace, "stressBy">, tid: string): TargetStress =>
+  ws.stressBy?.[tid] ?? { stress: { ...PRESETS.base }, scen: "base" };
 
 export interface StressResult {
   normE: number;

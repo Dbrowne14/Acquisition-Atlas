@@ -1,4 +1,3 @@
-import { PRESETS } from "./constants";
 import type { Target, Workspace } from "./types";
 import { F, uid } from "@/lib/calc/format";
 
@@ -50,7 +49,7 @@ export const blankTarget = (): Target => ({
 export const emptyWorkspace = (): Workspace => ({
   v: 2,
   mode: "custom",
-  group: { name: "", rev: null, ebitda: null, rec: null, budget: null, home: null },
+  group: { name: "", currency: "GBP", rev: null, ebitda: null, rec: null, budget: null, home: null },
   caps: [],
   segs: [],
   geos: [],
@@ -64,7 +63,6 @@ export const emptyWorkspace = (): Workspace => ({
   hurdle: 14,
   discount: 0.5,
   pins: [],
-  stress: { ...PRESETS.base },
-  scen: "base",
+  stressBy: {},
   baseline: { locked: false },
 });

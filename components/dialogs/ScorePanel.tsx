@@ -1,8 +1,7 @@
 "use client";
-import { afterOne, closedList, gapOf, importanceLabel, targetCap, targetEvidenceSuggestion } from "@/lib/calc/capability";
+import { afterOne, bandAmounts, bandText, closedList, gapOf, importanceLabel, targetCap, targetEvidenceSuggestion } from "@/lib/calc/capability";
 import { f2, m1, numOrNull, r05 } from "@/lib/calc/format";
 import { displayName } from "@/lib/calc/target";
-import { BAND_TEXT } from "@/lib/model/constants";
 import type { Capability } from "@/lib/model/types";
 import { isLocked, useActions, useCtx, useGo } from "@/lib/hooks/useApp";
 import { useUI } from "@/lib/store/ui";
@@ -218,7 +217,8 @@ export const ScorePanel = () => {
               {m1(e.rev)}
               {e.lines.length ? " from " + e.lines.map((l) => l.name).join(", ") : ""} → revenue score <strong>{f2(e.rs)}</strong>
             </div>
-            <div className="text-[11px] text-muted">{BAND_TEXT}</div>
+            <div className="text-[11px] text-muted">{bandText(ws.group.rev).pcts}</div>
+            <div className="text-[11px] text-muted">{bandText(ws.group.rev).amts}</div>
           </li>
           <li>
             <div className="label">2 · Gross margin (30%)</div>
@@ -240,7 +240,7 @@ export const ScorePanel = () => {
                 ? e.gm + "% vs " + e.bench + "% benchmark. At benchmark scores 3.3; 1.5× benchmark or more scores 5."
                 : e.gm == null
                   ? "Add the gross margin to include it. Revenue only until then."
-                  : "Revenue under £1m, so margin is left out (too small to be meaningful)."}
+                  : "Revenue under " + m1(bandAmounts(e.base)[1][0]) + " (2% of group revenue), so margin is left out (too small to be meaningful)."}
             </div>
           </li>
           <li>
