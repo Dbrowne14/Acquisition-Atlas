@@ -2,7 +2,7 @@
 
 A strategic acquisition simulator for corporate development teams. It answers one question: **does this acquisition move us towards the business we said we wanted to be, at a price we can justify?**
 
-It runs from strategy to recommendation: objectives → weighted capability gaps → target universe → pro forma transformation → price discipline (stress test, maximum acceptable EV) → management recommendation and a one-page committee summary.
+It runs from strategy to recommendation: objectives → weighted capability gaps → target universe → pro forma transformation → price discipline (stress test, maximum acceptable EV) → management recommendation and a committee summary that leads with the decision.
 
 All demo data is fictional. Atlas is deliberately **not** a CRM, deal pipeline, document store or full valuation model.
 
@@ -26,7 +26,7 @@ Data is saved automatically in the browser (`localStorage`, key `acquisition-atl
 | 02 | Strategic Gap Analysis | Gaps · Heatmap · Manage capabilities |
 | 03 | Target Universe | Table · Opportunity matrix (with target profile panel) |
 | 04 | Acquisition Simulator | Overview · Financials · Revenue mix · Scenarios, plus compare mode |
-| 05 | Investment Assessment | Summary · Stress test · Risks and diligence, plus committee summary |
+| 05 | Investment Assessment | Summary · Stress test · Risks and diligence, plus a two-page committee summary (page 1: the decision in one sentence, three numbers, why, what must be true and the downside; page 2: supporting detail) |
 
 Every workspace opens on a read-only view; editing is always behind an explicit action. The selected tab is kept in the URL (`?tab=heatmap`), so views can be linked.
 
@@ -56,6 +56,7 @@ Principles carried into the code:
 - **One reporting currency** (£, $ or €) per workspace; figures switch to "bn" from a billion. No FX conversion is applied.
 - **Synergies ramp up; they don't arrive on day one.** Yield is run-rate EBITDA contribution ÷ (total investment + synergy ramp-up shortfall). With a straight-line ramp over N years the shortfall is (N − 1) ÷ 2 years of run-rate synergies, charged once. Budget use stays cash only.
 - **The decision rule is explicit and editable.** The indicative signal is a 2×2 of price (yield vs hurdle) and strategy (share of the weighted gap closed). The thresholds (45% to Proceed, 25% for conditions, 80% of hurdle as a near miss) and the attrition margin are group policy, edited in Investment Assessment › Stress test and shown as a rule table.
+- **The committee reads the answer first.** The headline sentence is generated from the figures (`lib/calc/committee.ts`), so it always matches them and says plainly when headroom is thin or the downside fails.
 - **Every slider has a typed box.** Sliders cover the usual range for the target's size; typed values go beyond it, and clearing the box returns to the target profile figure.
 - `lib/calc` is framework-free, so the same functions can run on a server or feed an Excel export.
 

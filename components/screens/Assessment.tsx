@@ -1,6 +1,7 @@
 "use client";
 import { indicativeSignal, objectiveScorecard, stressTest, targetStress, type Signal } from "@/lib/calc/assessment";
 import { fmtDate, fmtHead, m1, pc, pc0, todayLong, xx } from "@/lib/calc/format";
+import { committeeHeadline, conditionList, whyList } from "@/lib/calc/committee";
 import { simulate, type Ctx } from "@/lib/calc/simulate";
 import { assumptionsFor, displayName, estimateCount, missingFor, shortName, tv } from "@/lib/calc/target";
 import { PRESETS, REC_CHOICES } from "@/lib/model/constants";
@@ -537,12 +538,27 @@ const Risks = ({ t, A }: { t: Target; A: A }) => (
 const srcOf = (x: Target) =>
   (x.source || "Manual entry") + (x.created > 1e12 ? " · added " + fmtDate(x.created) : "") + (x.updated ? " · updated " + fmtDate(x.updated) : "");
 
+/** Small heading used on the committee sheet. */
+const CH = ({ children }: { children: React.ReactNode }) => <div className="label mb-1.5">{children}</div>;
+
 const Committee = ({ open, onClose, ctx, t, A }: { open: boolean; onClose: () => void; ctx: Ctx; t: Target; A: A }) => {
   const ws = ctx.ws;
   const notify = useWorkspace((s) => s.notify);
   const { R } = A;
+  const down = A.cases.find((c) => c.k === "down")?.r ?? null;
+  const base = A.cases.find((c) => c.k === "base")?.r ?? null;
   const evCaps = ctx.caps.filter((c) => c.ev.basis === "evidence").length;
   const [bg, fg] = recCol(A.choice);
+  const headline = committeeHeadline({ name: displayName(t), base, down, hurdlePct: ws.hurdle, close: R.close, missing: A.miss });
+  const why = whyList(A.objs);
+  const mustBeTrue = conditionList(A.notes, A.dd);
+  const h = ws.hurdle / 100;
+  const tone = (ok: boolean | null) => (ok == null ? "text-ink" : ok ? "text-teal-dk" : "text-red-dk");
+  const kpis = [
+    { l: "Price (EV)", v: m1(R.evK), sub: base ? "Walk-away " + m1(base.maxEV) : "Walk-away price unknown", ok: base ? base.head >= 0 : null },
+    { l: "Run-rate yield", v: pc(base?.yld ?? R.yld), sub: "Hurdle " + ws.hurdle + "%" + (down ? " · downside " + pc(down.yld) : ""), ok: base?.yld != null ? base.yld >= h : null },
+    { l: "Strategic gap closed", v: R.close == null ? "—" : pc0(R.close), sub: t.dir || t.sub || "", ok: null },
+  ];
   const fin = [
     ["Pro forma revenue", m1(R.revPF)],
     ["Post-synergy EBITDA", m1(R.ePost) + " · " + pc(R.mPost) + " margin"],
@@ -551,7 +567,7 @@ const Committee = ({ open, onClose, ctx, t, A }: { open: boolean; onClose: () =>
     ["Equity purchase price", R.equity == null ? "Unknown (net debt)" : m1(R.equity)],
     ["Total investment", m1(R.inv) + (R.budUse != null ? " · " + pc0(R.budUse) + " of budget" : "")],
     ["Headline / synergy-adjusted multiple", xx(R.head) + " / " + xx(R.synAdj)],
-    ["Run-rate EBITDA yield", pc(R.yld) + " vs " + ws.hurdle + "% hurdle"],
+    ["Synergy ramp-up charged", m1(R.ramp)],
   ];
   const quality =
     "Source: " +
@@ -575,7 +591,7 @@ const Committee = ({ open, onClose, ctx, t, A }: { open: boolean; onClose: () =>
       open={open}
       onClose={onClose}
       title="Committee summary"
-      sub="One page, A4. Print or save as PDF."
+      sub="Page 1 is the decision; page 2 is the supporting detail. A4."
       width={860}
       footer={
         <>
@@ -586,110 +602,151 @@ const Committee = ({ open, onClose, ctx, t, A }: { open: boolean; onClose: () =>
         </>
       }
     >
-      <article id="committee-sheet" className="mx-auto max-w-[760px] bg-white text-[11.5px] leading-snug">
-        <header className="flex items-start justify-between gap-4 border-b-2 border-navy pb-3">
-          <div>
-            <div className="label">
+      <article id="committee-sheet" className="mx-auto max-w-[760px] bg-white text-[12px] leading-snug">
+        {/* ---------- Page 1: the decision ---------- */}
+        <section className="committee-page">
+          <div className="flex items-center justify-between gap-3 text-[10.5px] text-muted">
+            <span>
               {ws.group.name || "Your acquiring group"} · Investment committee · {todayLong()}
-            </div>
-            <h1 className="mt-1 text-[19px] font-semibold">{displayName(t)}</h1>
-            <div className="text-muted">
-              {t.codename ? t.name + " · " : ""}
-              {(t.sub || "—") + " · " + (t.hq || "—") + " · " + t.status}
-            </div>
-          </div>
-          <div className="text-right">
-            <span className="inline-block rounded px-3 py-1.5 text-[12px] font-semibold" style={{ background: bg, color: fg }}>
-              {A.choice}
             </span>
-            <div className="mt-1 text-[10.5px] text-muted">
-              Indicative signal ({scenLabel(A.scen).toLowerCase()}): {A.signal}
-            </div>
-            {t.demo && <div className="mt-1 text-[10px] font-semibold text-amber-dk">FICTIONAL DEMO DATA</div>}
+            {t.demo && <span className="font-semibold text-amber-dk">FICTIONAL DEMO DATA</span>}
           </div>
-        </header>
-        <section className="mt-3">
-          <div className="label mb-1">Thesis{t.dir ? " · " + t.dir : ""}</div>
-          <p>{t.thesis || "No acquisition thesis recorded yet."}</p>
-        </section>
-        <div className="mt-3 grid grid-cols-2 gap-5">
-          <section>
-            <div className="label mb-1">Strategic fit · {R.close == null ? "—" : pc0(R.close)} of weighted gap closed</div>
-            <ul className="space-y-0.5">
-              {A.objs.map((o) => (
-                <li key={o.id} className="flex justify-between gap-2">
-                  <span>{o.text}</span>
-                  <span className={cx("chip !px-1.5 !py-0 !text-[10px]", OBJ_TONE[o.tone])}>{o.st}</span>
-                </li>
-              ))}
-              {!A.objs.length && <li className="text-muted">No objectives set.</li>}
-            </ul>
-          </section>
-          <section>
-            <div className="label mb-1">Base-case financials</div>
-            <dl className="space-y-0.5">
-              {fin.map(([l, v]) => (
-                <div key={l} className="flex justify-between gap-2">
-                  <dt className="text-muted">{l}</dt>
-                  <dd className="num text-right">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        </div>
-        {A.ST && (
-          <section className="mt-3">
-            <div className="label mb-1">Stress test (hurdle {ws.hurdle}%)</div>
-            <table className="w-full">
-              <thead>
-                <tr className="text-left text-muted">
-                  <th className="font-medium">Case</th>
-                  <th className="text-right font-medium">Yield</th>
-                  <th className="text-right font-medium">Maximum EV</th>
-                  <th className="text-right font-medium">Headroom</th>
-                </tr>
-              </thead>
-              <tbody>
-                {A.cases.map(({ k, l, r }) => (
-                  <tr key={k} className="border-t border-line">
-                    <td>{l}</td>
-                    <td className="num text-right">{r ? pc(r.yld) : "—"}</td>
-                    <td className="num text-right">{r ? m1(r.maxEV) : "—"}</td>
-                    <td className="num text-right">{r ? fmtHead(r.head) : "—"}</td>
-                  </tr>
+          <header className="mt-3 border-b-2 border-navy pb-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded px-3 py-1.5 text-[13px] font-semibold tracking-wide uppercase" style={{ background: bg, color: fg }}>
+                {A.choice}
+              </span>
+              <h1 className="text-[22px] font-semibold">{displayName(t)}</h1>
+            </div>
+            <p className="mt-3 text-[15px] leading-relaxed font-medium">{headline}</p>
+          </header>
+
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            {kpis.map((k) => (
+              <div key={k.l} className="rounded border border-line px-3 py-2.5">
+                <div className="label">{k.l}</div>
+                <div className={cx("num mt-1 text-[24px] leading-none font-medium", tone(k.ok))}>{k.v}</div>
+                <div className="mt-1.5 text-[11px] text-muted">{k.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-6">
+            <section>
+              <CH>Why</CH>
+              <ul className="list-disc space-y-1 pl-4 text-[12.5px]">
+                {why.map((x) => (
+                  <li key={x}>{x}</li>
                 ))}
-              </tbody>
-            </table>
-          </section>
-        )}
-        <div className="mt-3 grid grid-cols-2 gap-5">
-          <section>
-            <div className="label mb-1">Top risks</div>
-            <ul className="list-disc pl-4">
-              {(t.risks || []).slice(0, 4).map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-              {!(t.risks || []).length && <li className="text-muted">No risks recorded.</li>}
-            </ul>
-          </section>
-          <section>
-            <div className="label mb-1">Diligence priorities</div>
-            <ol className="list-decimal pl-4">
-              {A.dd.slice(0, 5).map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ol>
-          </section>
-        </div>
-        <section className="mt-3">
-          <div className="label mb-1">Conditions and rationale</div>
-          <p className="whitespace-pre-wrap">{A.notes || "No conditions recorded."}</p>
-          <p className="mt-1 text-muted">{A.why}</p>
+                {!why.length && <li className="text-muted">No objective is clearly delivered by this deal.</li>}
+              </ul>
+            </section>
+            <section>
+              <CH>What must be true</CH>
+              <ul className="list-disc space-y-1 pl-4 text-[12.5px]">
+                {mustBeTrue.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          {down && (
+            <p className={cx("mt-5 rounded border px-3 py-2 text-[12.5px]", (down.yld ?? -1) >= h ? "border-[#CFE8E2] bg-tint text-teal-dk" : "border-[#F0D9BF] bg-amber-tint text-amber-dk")}>
+              <strong>Downside case:</strong> {pc(down.yld)} yield against the {ws.hurdle}% hurdle; worth {m1(down.maxEV)}. Assumes {PRESETS.down.syn}% of synergies, {PRESETS.down.attr}% customer attrition, EBITDA {Math.abs(PRESETS.down.norm)}% lower, integration{" "}
+              {PRESETS.down.integ}% over budget and a {PRESETS.down.val}% higher price.
+            </p>
+          )}
+          <p className="mt-3 text-[10.5px] text-muted">
+            Model signal: {A.signal} ({scenLabel(A.scen).toLowerCase()}). Pre-tax screening view, not a DCF. Supporting detail on page 2.
+          </p>
         </section>
-        <footer className="mt-4 border-t border-line pt-2 text-[10px] text-muted">
-          Data quality: {quality} Screening heuristic, pre-tax; not a DCF or IRR. Yield charges the synergy ramp-up. Signal rules: Proceed at ≥ {ws.rules.proceedGap}% of the gap
-          closed, conditions at ≥ {ws.rules.conditionalGap}%, against a {ws.hurdle}% hurdle.
-        </footer>
+
+        {/* ---------- Page 2: appendix ---------- */}
+        <section className="committee-appendix mt-8 border-t-2 border-dashed border-line-2 pt-5">
+          <div className="label mb-3 !text-ink">Appendix · supporting detail</div>
+          <section>
+            <CH>Thesis{t.dir ? " · " + t.dir : ""}</CH>
+            <p>{t.thesis || "No acquisition thesis recorded yet."}</p>
+          </section>
+          <div className="mt-4 grid grid-cols-2 gap-5">
+            <section>
+              <CH>Objective scorecard · {R.close == null ? "—" : pc0(R.close)} of weighted gap closed</CH>
+              <ul className="space-y-0.5">
+                {A.objs.map((o) => (
+                  <li key={o.id} className="flex justify-between gap-2">
+                    <span>{o.text}</span>
+                    <span className={cx("chip !px-1.5 !py-0 !text-[10px]", OBJ_TONE[o.tone])}>{o.st}</span>
+                  </li>
+                ))}
+                {!A.objs.length && <li className="text-muted">No objectives set.</li>}
+              </ul>
+            </section>
+            <section>
+              <CH>Base-case financials</CH>
+              <dl className="space-y-0.5">
+                {fin.map(([l, v]) => (
+                  <div key={l} className="flex justify-between gap-2">
+                    <dt className="text-muted">{l}</dt>
+                    <dd className="num text-right">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          </div>
+          {A.ST && (
+            <section className="mt-4">
+              <CH>Stress test · hurdle {ws.hurdle}%</CH>
+              <table className="w-full">
+                <thead>
+                  <tr className="text-left text-muted">
+                    <th className="font-medium">Case</th>
+                    <th className="text-right font-medium">Yield</th>
+                    <th className="text-right font-medium">Walk-away EV</th>
+                    <th className="text-right font-medium">Headroom</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {A.cases.map(({ k, l, r }) => (
+                    <tr key={k} className="border-t border-line">
+                      <td>{l}</td>
+                      <td className="num text-right">{r ? pc(r.yld) : "—"}</td>
+                      <td className="num text-right">{r ? m1(r.maxEV) : "—"}</td>
+                      <td className="num text-right">{r ? fmtHead(r.head) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
+          <div className="mt-4 grid grid-cols-2 gap-5">
+            <section>
+              <CH>Principal risks</CH>
+              <ul className="list-disc pl-4">
+                {A.risks.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <CH>Diligence priorities</CH>
+              <ol className="list-decimal pl-4">
+                {A.dd.slice(0, 6).map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ol>
+            </section>
+          </div>
+          <section className="mt-4">
+            <CH>Conditions and rationale (as recorded)</CH>
+            <p className="whitespace-pre-wrap">{A.notes || "No conditions recorded."}</p>
+            <p className="mt-1 text-muted">{A.why}</p>
+          </section>
+          <footer className="mt-4 border-t border-line pt-2 text-[10px] text-muted">
+            Data quality: {quality} Method: pre-tax run-rate EBITDA yield, charging the synergy ramp-up; not a DCF or IRR. Signal rules: Proceed at ≥ {ws.rules.proceedGap}% of
+            the gap closed, conditions at ≥ {ws.rules.conditionalGap}%, against a {ws.hurdle}% hurdle.
+          </footer>
+        </section>
       </article>
     </Modal>
   );

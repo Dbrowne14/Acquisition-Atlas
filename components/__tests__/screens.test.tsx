@@ -76,7 +76,9 @@ describe("screens render with demo data", () => {
     ui({ wizard: null, csv: true }); expect(r(GlobalDialogs, "")).toContain("Download CSV template");
     ui({ csv: false, quickStart: true }); expect(r(GlobalDialogs, "")).toContain("Quick start");
     ui({ quickStart: false, about: true }); expect(r(GlobalDialogs, "")).toContain("deliberately");
-    ui({ about: false, committee: true }); expect(r(AssessmentScreen, "summary")).toContain("Print / save as PDF");
+    ui({ about: false, committee: true });
+    const cm = r(AssessmentScreen, "summary");
+    for (const x of ["Print / save as PDF", "walk-away price", "What must be true", "Downside case:", "Appendix"]) expect(cm, x).toContain(x);
     ui({ committee: false, assumOpen: true }); expect(r(SimulatorScreen, "overview")).toContain("Reset to profile");
   });
   it("empty workspace", async () => {

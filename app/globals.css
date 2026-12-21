@@ -194,6 +194,15 @@
   body * {
     visibility: hidden;
   }
+  /* Take the app out of the page flow entirely, so it can't add blank pages after the sheet. */
+  body > *:not(:has(#committee-sheet)) {
+    display: none !important;
+  }
+  /* Keep the recommendation badge and status colours: browsers drop backgrounds by default. */
+  #committee-sheet {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   #committee-sheet,
   #committee-sheet * {
     visibility: visible;
@@ -207,7 +216,9 @@
   [role="dialog"]:has(#committee-sheet) {
     position: absolute !important;
     inset: 0 auto auto 0 !important;
+    /* Tailwind v4 centres the dialog with the CSS translate property, not transform. */
     transform: none !important;
+    translate: none !important;
     width: 100% !important;
     max-width: none !important;
     border: 0 !important;
@@ -220,6 +231,12 @@
     width: 100%;
     max-width: none;
     font-size: 10.5px;
+  }
+  /* Page 1 is the decision; the appendix always starts on page 2. */
+  #committee-sheet .committee-appendix {
+    break-before: page;
+    border-top: 0;
+    margin-top: 0;
   }
   @page {
     size: A4;
